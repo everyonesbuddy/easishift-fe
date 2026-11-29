@@ -57,7 +57,7 @@ export default function AddPerson({ onAdded, onCancel }) {
   return (
     <Box sx={{ p: 2, mb: 2, bgcolor: IOS.canvas, borderRadius: IOS.radius.cell, display: "grid", gap: 1, gridTemplateColumns: { xs: "1fr", sm: "1fr 1fr", md: "repeat(4, 1fr)" } }}>
       <TextField {...f} label="Name" value={p.name} onChange={set("name")} autoFocus />
-      <TextField {...f} label="Title" placeholder="Director of Nursing" value={p.title} onChange={set("title")} />
+      <TextField {...f} label="Title" placeholder="Dietary Manager" value={p.title} onChange={set("title")} />
       <TextField {...f} select label="Role" value={p.role} onChange={set("role")} SelectProps={{ displayEmpty: true }} InputLabelProps={{ shrink: true }}>
         <MenuItem value="">From the title</MenuItem>
         {Object.entries(ROLE_LABELS).map(([k, v]) => (

@@ -17,8 +17,8 @@ export const CHANNEL_LABELS = {
   other: "Other",
 };
 export const AUDIENCES = {
-  scheduler: { label: "Schedulers", short: "Scheduler", color: "#34C759" },
-  director: { label: "DONs, EDs & administrators", short: "DON / ED", color: "#AF52DE" },
+  scheduler: { label: "Department heads (champions)", short: "Dept head", color: "#34C759" },
+  director: { label: "EDs & administrators (sign off)", short: "ED / admin", color: "#AF52DE" },
   operator: { label: "Regional operators & owners", short: "Operator", color: "#FF2D55" },
 };
 

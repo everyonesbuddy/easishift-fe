@@ -7,11 +7,12 @@ import { ROLE_LABELS, errorText, n } from "./hqFormat";
 import FacilityDrawer from "./FacilityDrawer";
 import AddPerson from "./AddPerson";
 
-const ROLES = ["leadership", "executive_director", "administrator", "don", "regional", "owner", "scheduler", "other"];
+const ROLES = ["champions", "don", "scheduler", "dietary", "housekeeping", "dept_head", "leadership", "executive_director", "administrator", "regional", "owner", "other"];
+const GROUPS = { champions: "All department heads, our champions (DON, scheduler, dietary, housekeeping)", leadership: "All who sign off (ED, administrator, regional, owner)" };
 
 /** The people at those facilities, executives first; real email clicks next to each. */
 export default function HqPeople({ reloadKey, onChanged }) {
-  const [role, setRole] = useState("leadership");
+  const [role, setRole] = useState("champions");
   const [engaged, setEngaged] = useState(false);
   const [q, setQ] = useState("");
   const [query, setQuery] = useState("");
@@ -81,7 +82,7 @@ export default function HqPeople({ reloadKey, onChanged }) {
         >
           <MenuItem value="">Everyone</MenuItem>
           {ROLES.map((r) => (
-            <MenuItem key={r} value={r}>{r === "leadership" ? "All leadership (ED, admin, DON, regional, owner)" : ROLE_LABELS[r]}</MenuItem>
+            <MenuItem key={r} value={r}>{GROUPS[r] || ROLE_LABELS[r]}</MenuItem>
           ))}
         </TextField>
         <Button

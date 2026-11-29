@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { Alert, Box, Button, ButtonBase, Checkbox, CircularProgress, Dialog, DialogActions, DialogContent, DialogTitle, FormControlLabel, IconButton, Menu, MenuItem, TextField, Tooltip, Typography } from "@mui/material";
+import { Alert, Box, Button, ButtonBase, Checkbox, CircularProgress, Dialog, DialogActions, DialogContent, DialogTitle, FormControlLabel, IconButton, Menu, MenuItem, Popover, TextField, Tooltip, Typography } from "@mui/material";
 import { FiCheck, FiChevronDown, FiChevronRight, FiCopy, FiEye, FiExternalLink, FiFileText, FiMail, FiPhone, FiPlus, FiRefreshCw, FiX } from "react-icons/fi";
 import { useNavigate } from "react-router-dom";
 import { toast } from "react-toastify";
@@ -455,6 +455,30 @@ function NeedsPhone({ t, onSaved, onOpenFacility }) {
   );
 }
 
+/** On the right of a call with no number yet: "No number", which opens how to find it and where to save it. */
+function FindNumber({ t, onSaved, onOpenFacility }) {
+  const [at, setAt] = useState(null);
+  return (
+    <>
+      <Button size="small" startIcon={<FiPhone size={13} />} onClick={(e) => setAt(e.currentTarget)} sx={{ borderRadius: IOS.radius.round, whiteSpace: "nowrap", flexShrink: 0, color: IOS.orangeText, textTransform: "none" }}>
+        {t.placeholder ? "Find this facility" : "No number: find it"}
+      </Button>
+      <Popover open={Boolean(at)} anchorEl={at} onClose={() => setAt(null)} anchorOrigin={{ vertical: "bottom", horizontal: "right" }} transformOrigin={{ vertical: "top", horizontal: "right" }}>
+        <Box sx={{ p: 1.5, maxWidth: 420 }}>
+          <NeedsPhone
+            t={t}
+            onSaved={() => {
+              setAt(null);
+              onSaved?.();
+            }}
+            onOpenFacility={onOpenFacility}
+          />
+        </Box>
+      </Popover>
+    </>
+  );
+}
+
 function TodoRow({ t, channel, busy, onTick, onRemove, onOpenFacility, onOpenItem, onOutcome, onReload, script, scripts = [], sender = "", more = false }) {
   // The email that fits this person (their step, their building's type), else the campaign's first.
   const withSubject = scripts.filter((x) => x.body && x.subject);
@@ -571,13 +595,14 @@ function TodoRow({ t, channel, busy, onTick, onRemove, onOpenFacility, onOpenIte
         {t.detail && (
           <Typography sx={{ fontSize: 12.5, color: IOS.secondary, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
             {STAGE[t.stage] && <Box component="span" sx={{ color: STAGE[t.stage].color, fontWeight: 700 }}>{STAGE[t.stage].label} · </Box>}
+            {t.known?.status && !t.done && <Box component="span" sx={{ color: t.known.firstContact ? IOS.secondary : IOS.ink, fontWeight: 600 }}>{t.known.status} · </Box>}
             {t.detail}
           </Typography>
         )}
-        {t.needsPhone && !t.phone && !t.done && <NeedsPhone t={t} onSaved={onReload} onOpenFacility={onOpenFacility} />}
         {t.reason && t.reason.includes(":") && !t.done && <Typography sx={{ fontSize: 12.5, color: IOS.blue }}>They said: {t.reason.split(": ").slice(1).join(": ")}</Typography>}
         {channel === "email" && t.outcome === "replied" && <Typography sx={{ fontSize: 12.5, color: IOS.greenText }}>Answer from your inbox today. Their follow-ups are stopped.</Typography>}
       </Box>
+      {t.needsPhone && !t.phone && !t.done && <FindNumber t={t} onSaved={onReload} onOpenFacility={onOpenFacility} />}
       {t.phone && !t.done && (
         <Button size="small" href={`tel:${t.phone}`} startIcon={<FiPhone size={13} />} sx={{ borderRadius: IOS.radius.round, whiteSpace: "nowrap", flexShrink: 0, display: { xs: "none", sm: "inline-flex" } }}>
           {t.phone}

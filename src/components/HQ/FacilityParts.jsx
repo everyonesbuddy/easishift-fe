@@ -1,6 +1,6 @@
 // Editable pieces of the facility panel: the facility's details, a person, and a history entry.
-import { useState } from "react";
-import { Box, Button, IconButton, MenuItem, TextField, Typography } from "@mui/material";
+import { useEffect, useState } from "react";
+import { Autocomplete, Box, Button, IconButton, MenuItem, TextField, Typography } from "@mui/material";
 import { FiEdit2, FiLinkedin, FiMail, FiPhone, FiTrash2 } from "react-icons/fi";
 import { toast } from "react-toastify";
 import api from "./hqApi";
@@ -35,6 +35,14 @@ export function DeleteButton({ onConfirm, label = "Delete", size = 15 }) {
 
 /** The facility's own details. */
 export function EditFacility({ facility, stages, onSaved, onCancel }) {
+  // The groups we have, to put a building in one (a new name makes a new group).
+  const [groups, setGroups] = useState([]);
+  useEffect(() => {
+    api
+      .get("/hq/groups")
+      .then((res) => setGroups(res.data.groups.map((g) => g.group)))
+      .catch(() => {});
+  }, []);
   const [f, setF] = useState({
     name: facility.name || "",
     accountType: facility.accountType || "building",
@@ -78,7 +86,14 @@ export function EditFacility({ facility, stages, onSaved, onCancel }) {
       <TextField {...field} label="Type" placeholder={f.accountType === "company" ? "Contract dining" : "Assisted living"} value={f.facilityType} onChange={set("facilityType")} />
       <TextField {...field} label="City" value={f.city} onChange={set("city")} />
       <TextField {...field} label="State" value={f.state} onChange={set("state")} />
-      <TextField {...field} label="Group / company" value={f.group} onChange={set("group")} />
+      <Autocomplete
+        freeSolo
+        size="small"
+        options={groups}
+        value={f.group}
+        onInputChange={(_, v) => setF((x) => ({ ...x, group: v }))}
+        renderInput={(params) => <TextField {...params} label={f.accountType === "group" ? "Group name" : "Group of facilities it's in"} helperText={f.accountType === "building" && f.group && !groups.includes(f.group) ? "A new group: it's created when you save" : " "} sx={{ bgcolor: IOS.surface }} />}
+      />
       <TextField {...field} label="Buildings in group" type="number" value={f.buildingsInGroup} onChange={set("buildingsInGroup")} />
       <TextField {...field} select label="Tier" value={f.tier} onChange={set("tier")} SelectProps={{ displayEmpty: true }} InputLabelProps={{ shrink: true }}>
         <MenuItem value="">None</MenuItem>

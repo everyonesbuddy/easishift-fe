@@ -7,7 +7,7 @@ import { ROLE_LABELS, errorText } from "./hqFormat";
 
 const EMPTY = { name: "", title: "", role: "", email: "", phone: "", linkedin: "", group: "" };
 
-/** Add someone by hand (a new ED you heard about, a regional VP…), optionally at a facility. */
+/** Add someone by hand, at a building (a DON, a dietary manager) or at a group's level (a regional VP). */
 export default function AddPerson({ onAdded, onCancel }) {
   const [p, setP] = useState(EMPTY);
   const [facility, setFacility] = useState(null);
@@ -79,10 +79,10 @@ export default function AddPerson({ onAdded, onCancel }) {
         renderOption={(props, o) => (
           <li {...props} key={o._id}>
             {o.name}
-            <Box component="span" sx={{ color: IOS.secondary, ml: 1, fontSize: 13 }}>{[o.city, o.state].filter(Boolean).join(", ")}</Box>
+            <Box component="span" sx={{ color: o.accountType === "group" ? "#FF2D55" : IOS.secondary, ml: 1, fontSize: 13 }}>{o.accountType === "group" ? "Group level" : [o.city, o.state].filter(Boolean).join(", ")}</Box>
           </li>
         )}
-        renderInput={(params) => <TextField {...params} label="Facility (search)" sx={{ bgcolor: IOS.surface }} />}
+        renderInput={(params) => <TextField {...params} label="Works at: a building or a group (search)" sx={{ bgcolor: IOS.surface }} />}
         noOptionsText={q.length < 2 ? "Type 2+ letters" : "No match. Add the facility first."}
       />
       <TextField {...f} label="Group / company" placeholder={facility?.group || ""} value={p.group} onChange={set("group")} />

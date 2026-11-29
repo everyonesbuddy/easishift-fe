@@ -14,6 +14,7 @@ const GROUPS = { champions: "All department heads, our champions (DON, scheduler
 export default function HqPeople({ reloadKey, onChanged }) {
   const [role, setRole] = useState("champions");
   const [engaged, setEngaged] = useState(false);
+  const [level, setLevel] = useState("");
   const [q, setQ] = useState("");
   const [query, setQuery] = useState("");
   const [page, setPage] = useState(1);
@@ -33,7 +34,7 @@ export default function HqPeople({ reloadKey, onChanged }) {
 
   useEffect(() => {
     let off = false;
-    const params = { page, limit: 100, ...(role ? { role } : {}), ...(engaged ? { engaged: 1 } : {}), ...(query ? { q: query } : {}) };
+    const params = { page, limit: 100, ...(role ? { role } : {}), ...(level ? { level } : {}), ...(engaged ? { engaged: 1 } : {}), ...(query ? { q: query } : {}) };
     api
       .get("/hq/contacts", { params })
       .then((res) => {
@@ -45,7 +46,7 @@ export default function HqPeople({ reloadKey, onChanged }) {
     return () => {
       off = true;
     };
-  }, [role, engaged, query, page, reloadKey, added]);
+  }, [role, level, engaged, query, page, reloadKey, added]);
 
   return (
     <Section
@@ -85,6 +86,21 @@ export default function HqPeople({ reloadKey, onChanged }) {
             <MenuItem key={r} value={r}>{GROUPS[r] || ROLE_LABELS[r]}</MenuItem>
           ))}
         </TextField>
+        <TextField
+          size="small"
+          select
+          label="Works at"
+          value={level}
+          onChange={(e) => {
+            setPage(1);
+            setLevel(e.target.value);
+          }}
+          sx={{ minWidth: 170, bgcolor: IOS.surface }}
+        >
+          <MenuItem value="">Any level</MenuItem>
+          <MenuItem value="building">A building</MenuItem>
+          <MenuItem value="group">The group level</MenuItem>
+        </TextField>
         <Button
           variant={engaged ? "contained" : "outlined"}
           disableElevation
@@ -114,7 +130,7 @@ export default function HqPeople({ reloadKey, onChanged }) {
             <Typography sx={{ fontSize: 12.5, color: IOS.secondary }} noWrap>{c.title || "–"}</Typography>
           </Box>
           <Box sx={{ flex: "1 1 220px", minWidth: 0 }}>
-            <Typography sx={{ fontSize: 13.5 }} noWrap>{c.facilityName || "–"}</Typography>
+            <Typography sx={{ fontSize: 13.5 }} noWrap>{c.level === "group" ? <Box component="span" sx={{ color: "#FF2D55", fontWeight: 650 }}>Group level</Box> : c.facilityName || "–"}</Typography>
             <Typography sx={{ fontSize: 12.5, color: IOS.secondary }} noWrap>{c.group || ""}</Typography>
           </Box>
           <Box sx={{ flex: "1 1 220px", minWidth: 0 }}>

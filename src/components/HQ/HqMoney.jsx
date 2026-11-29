@@ -618,6 +618,7 @@ export default function HqMoney() {
                       <tr key={s.id}>
                         <Box component="td" sx={{ ...cell, textAlign: "left", whiteSpace: "normal" }}>
                           <Typography sx={{ fontSize: 13, fontWeight: 600 }}>{s.customer || "—"}</Typography>
+                          {s.place && <Typography sx={{ fontSize: 12, color: IOS.secondary }}>{[s.place.facility, s.place.group].filter(Boolean).join(" · ")}</Typography>}
                           {s.email && s.email !== s.customer && <Typography sx={{ fontSize: 12, color: IOS.secondary }}>{s.email}</Typography>}
                         </Box>
                         <Box component="td" sx={{ ...cell, textAlign: "left", color: IOS.secondary }}>{s.plan}</Box>

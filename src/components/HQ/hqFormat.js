@@ -9,14 +9,18 @@ export const surface = {
 };
 export const num = { fontVariantNumeric: "tabular-nums" };
 
+// Department heads build the schedule and are our champions; the executive
+// director or administrator signs off. The labels say which is which.
 export const ROLE_LABELS = {
+  don: "Director of Nursing (department head)",
+  scheduler: "Scheduler / staffing coordinator (department head)",
+  dietary: "Dietary manager (department head)",
+  housekeeping: "Housekeeping / EVS (department head)",
+  dept_head: "Other department head",
   executive_director: "Executive Director",
   administrator: "Administrator",
-  don: "Director of Nursing",
   regional: "Regional / C-suite",
   owner: "Owner",
-  scheduler: "Scheduler",
-  dept_head: "Department head",
   other: "Other",
 };
 export const ROLE_SHORT = {
@@ -26,6 +30,8 @@ export const ROLE_SHORT = {
   regional: "Regional",
   owner: "Owner",
   scheduler: "Scheduler",
+  dietary: "Dietary",
+  housekeeping: "Housekeeping",
   dept_head: "Dept head",
   other: "Other",
 };
@@ -36,7 +42,9 @@ export const ROLE_COLORS = {
   regional: "#FF2D55",
   owner: "#A2845E",
   scheduler: "#34C759",
-  dept_head: "#FF9500",
+  dietary: "#FF9500",
+  housekeeping: "#30B0C7",
+  dept_head: "#FFCC00",
   other: "#8E8E93",
 };
 

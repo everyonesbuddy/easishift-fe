@@ -35,9 +35,9 @@ function Flow() {
       {arrow}
       {box("A free offer", "Free setup · free labor snapshot · free calculators", "#5856D6")}
       {arrow}
-      {box("Free account", "The scheduler builds and sends the week", IOS.orange)}
+      {box("Free account", "A department head (DON, scheduler, dietary manager) builds and sends the week: our champion", IOS.orange)}
       {arrow}
-      {box("Monday labor email (in the product)", "Leadership sees hours per resident day, overtime, call-outs", "#AF52DE")}
+      {box("Monday labor email (in the product)", "The executive director sees overtime and call-outs, and signs off", "#AF52DE")}
       {arrow}
       {box("Paid", "Flat price per facility", IOS.green)}
     </Box>
@@ -145,7 +145,7 @@ export default function HqPlaybookRead({ reloadKey }) {
       <Flow />
       <P>{meta.connect}</P>
 
-      <H sub="Three buyers. Each has its own page under Strategy, with the campaigns that reach them.">Who we sell to</H>
+      <H sub="Department heads (the DON, staffing coordinator, dietary manager) are our champions: they build the schedule, use WiserShifts and ask for it. Executive directors and administrators sign off, and say yes fastest when their own department head is asking. Each buyer has its own page under Strategy, with the campaigns that reach them.">Who we sell to</H>
       <Box sx={{ display: "grid", gridTemplateColumns: { xs: "1fr", md: "repeat(3, 1fr)" }, gap: 1.5 }}>
         {(meta.buyers || []).map((b) => {
           const color = AUDIENCES[b.key]?.color || IOS.blue;

@@ -72,6 +72,7 @@ export function EditFacility({ facility, stages, onSaved, onCancel }) {
       <TextField {...field} label="Name" value={f.name} onChange={set("name")} sx={{ ...field.sx, gridColumn: "1 / -1" }} />
       <TextField {...field} select label="Kind" value={f.accountType} onChange={set("accountType")}>
         <MenuItem value="building">A building</MenuItem>
+        <MenuItem value="group">A group of facilities (owner or operator)</MenuItem>
         <MenuItem value="company">A company serving many buildings</MenuItem>
       </TextField>
       <TextField {...field} label="Type" placeholder={f.accountType === "company" ? "Contract dining" : "Assisted living"} value={f.facilityType} onChange={set("facilityType")} />

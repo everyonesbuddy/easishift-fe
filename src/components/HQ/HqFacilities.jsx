@@ -76,15 +76,35 @@ export default function HqFacilities({ reloadKey, onChanged }) {
     }
   };
 
+  // Groups of facilities from the counts we have: a group above its buildings, placeholders for the unknown ones.
+  const setupGroups = async () => {
+    setStartingUp(true);
+    try {
+      const { data: r } = await api.post("/hq/facilities/setup-groups");
+      toast.success(r.groups || r.placeholders ? `Set up ${r.groups} group${r.groups === 1 ? "" : "s"} and ${r.placeholders} placeholder building${r.placeholders === 1 ? "" : "s"} to rename.` : "Every group is already set up.");
+      setPage(1);
+      setFilters((f) => ({ ...f }));
+    } catch (err) {
+      toast.error(errorText(err, "Couldn't set up the groups"));
+    } finally {
+      setStartingUp(false);
+    }
+  };
+
   const sel = { size: "small", select: true, sx: { minWidth: 130, bgcolor: IOS.surface } };
   const companies = filters.kind === "company";
 
   return (
     <Section
       title={data ? `${n(data.total)} ${companies ? (data.total === 1 ? "company" : "companies") : "facilities"}` : "Facilities"}
-      note={companies ? "Firms that serve many buildings: contract dining and housekeeping, multi-building operators. One deal reaches every building they run. They stay off the building call lists; their next steps show in This week." : undefined}
+      note={filters.kind === "group" ? "A group is the owner or operator above its buildings. Its buildings are called one by one, each at its own step. Placeholders (\"… · Facility 2\") are buildings we only have a count for: open one, rename it and add its front-desk number." : companies ? "Firms that serve many buildings: contract dining and housekeeping, multi-building operators. One deal reaches every building they run. They stay off the building call lists; their next steps show in This week." : undefined}
       right={
         <Box sx={{ display: "flex", gap: 1, flexWrap: "wrap", justifyContent: "flex-end" }}>
+          {filters.kind === "group" && (
+            <Button size="small" onClick={setupGroups} disabled={startingUp} sx={{ borderRadius: IOS.radius.round, textTransform: "none" }}>
+              {startingUp ? "Setting up…" : "Set up groups from the counts"}
+            </Button>
+          )}
           {companies && (
             <Button size="small" onClick={addStarters} disabled={startingUp} sx={{ borderRadius: IOS.radius.round, textTransform: "none" }}>
               {startingUp ? "Adding…" : "Add the companies from our research"}
@@ -121,6 +141,7 @@ export default function HqFacilities({ reloadKey, onChanged }) {
         <TextField {...sel} label="Kind" value={filters.kind} onChange={set("kind")}>
           <MenuItem value="">Buildings & companies</MenuItem>
           <MenuItem value="building">Buildings</MenuItem>
+          <MenuItem value="group">Groups of facilities</MenuItem>
           <MenuItem value="company">Companies</MenuItem>
         </TextField>
         <TextField {...sel} label="Tier" value={filters.tier} onChange={set("tier")}>
@@ -174,7 +195,17 @@ export default function HqFacilities({ reloadKey, onChanged }) {
                     {f.name} {f.customer && <Tag color={IOS.green}>Customer</Tag>}
                   </Typography>
                   <Typography sx={{ fontSize: 12.5, color: IOS.secondary }} noWrap>
-                    {f.accountType === "company" ? (
+                    {f.accountType === "group" ? (
+                      <>
+                        <Box component="span" sx={{ color: "#FF2D55", fontWeight: 650 }}>Group of facilities</Box>
+                        {f.buildingsInGroup ? ` · ${f.buildingsInGroup} buildings` : ""}
+                      </>
+                    ) : f.placeholder ? (
+                      <>
+                        <Box component="span" sx={{ color: IOS.orangeText, fontWeight: 650 }}>Placeholder: rename it</Box>
+                        {f.group ? ` · in ${f.group}` : ""}
+                      </>
+                    ) : f.accountType === "company" ? (
                       <>
                         <Box component="span" sx={{ color: IOS.purple, fontWeight: 650 }}>Company</Box>
                         {f.facilityType ? ` · ${f.facilityType}` : ""}
@@ -182,7 +213,7 @@ export default function HqFacilities({ reloadKey, onChanged }) {
                     ) : (
                       f.group || "Independent"
                     )}
-                    {f.buildingsInGroup > 1 ? ` · ${f.buildingsInGroup} buildings` : ""}
+                    {f.buildingsInGroup > 1 && f.accountType !== "group" && !f.placeholder ? ` · ${f.buildingsInGroup} buildings` : ""}
                   </Typography>
                 </Box>
                 <Typography sx={{ fontSize: 13 }} noWrap>{[f.city, f.state].filter(Boolean).join(", ") || "–"}</Typography>

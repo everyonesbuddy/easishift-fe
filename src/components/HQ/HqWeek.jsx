@@ -126,6 +126,13 @@ function pickVersion(versions, t) {
     const k = versions.findIndex(spoke);
     if (k >= 0) return k;
   }
+  // On the calls list, the step picks the script: the executive director's for step 3.
+  if (t.stage === "executive") {
+    const ed = (x) => /^Executive director ·/.test(x.label || "");
+    const warm = versions.findIndex((x) => ed(x) && /department head sent you/i.test(x.label || ""));
+    const cold = versions.findIndex((x) => ed(x));
+    if (warm >= 0 || cold >= 0) return warm >= 0 ? warm : cold;
+  }
   // A department head we already have a name for: skip the front desk.
   if (t.kind === "contact" && !t.email) {
     const k = versions.findIndex((x) => /^\d+\. Department head: open/i.test(x.label || ""));
@@ -386,15 +393,22 @@ function Tick({ done, busy, onClick, label }) {
 }
 
 /** One to-do: tick, what it is, how to reach them, take it off the list. */
+// Where each row on the calls list is: the front desk, a department head, or the executive director.
+const STAGE = {
+  front_desk: { label: "Step 1: front desk", color: IOS.secondary },
+  department_head: { label: "Step 2: department head", color: "#34C759" },
+  executive: { label: "Step 3: executive director", color: "#AF52DE" },
+};
+
 /**
  * A building on the call list with no number yet: look it up (their
  * website, Google), save it here, then call. Saving puts it on the facility.
  */
-function NeedsPhone({ t, onSaved }) {
+function NeedsPhone({ t, onSaved, onOpenFacility }) {
   const [open, setOpen] = useState(false);
   const [phone, setPhone] = useState("");
   const [saving, setSaving] = useState(false);
-  const search = `https://www.google.com/search?q=${encodeURIComponent([t.title, t.place, "phone"].filter(Boolean).join(" "))}`;
+  const search = `https://www.google.com/search?q=${encodeURIComponent(t.placeholder ? `${t.group} locations` : [t.title, t.place, "phone"].filter(Boolean).join(" "))}`;
   const site = t.website ? (/^https?:\/\//i.test(t.website) ? t.website : `https://${t.website}`) : "";
   const save = async () => {
     if (!phone.trim()) return;
@@ -411,14 +425,19 @@ function NeedsPhone({ t, onSaved }) {
   };
   return (
     <Box sx={{ mt: 0.5, display: "flex", gap: 1, alignItems: "center", flexWrap: "wrap" }}>
-      <Typography component="span" sx={{ fontSize: 12.5, color: IOS.orangeText, fontWeight: 600 }}>No number yet:</Typography>
+      <Typography component="span" sx={{ fontSize: 12.5, color: IOS.orangeText, fontWeight: 600 }}>{t.placeholder ? "Find this building first:" : "No number yet:"}</Typography>
+      {t.placeholder && onOpenFacility && (
+        <ButtonBase onClick={() => onOpenFacility(t.facilityId || t.refId)} sx={{ fontSize: 12.5, color: IOS.blue, fontWeight: 600 }}>
+          rename it
+        </ButtonBase>
+      )}
       {site && (
         <ButtonBase component="a" href={site} target="_blank" rel="noreferrer" sx={{ fontSize: 12.5, color: IOS.blue }}>
           their website
         </ButtonBase>
       )}
       <ButtonBase component="a" href={search} target="_blank" rel="noreferrer" sx={{ fontSize: 12.5, color: IOS.blue }}>
-        look it up on Google
+        {t.placeholder ? `look up ${t.group}'s locations` : "look it up on Google"}
       </ButtonBase>
       {open ? (
         <Box component="span" sx={{ display: "inline-flex", gap: 0.75, alignItems: "center" }}>
@@ -549,8 +568,13 @@ function TodoRow({ t, channel, busy, onTick, onRemove, onOpenFacility, onOpenIte
             {t.owner ? ` · ${t.owner}` : ""}
           </Typography>
         )}
-        {t.detail && <Typography sx={{ fontSize: 12.5, color: IOS.secondary, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{t.detail}</Typography>}
-        {t.needsPhone && !t.phone && !t.done && <NeedsPhone t={t} onSaved={onReload} />}
+        {t.detail && (
+          <Typography sx={{ fontSize: 12.5, color: IOS.secondary, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
+            {STAGE[t.stage] && <Box component="span" sx={{ color: STAGE[t.stage].color, fontWeight: 700 }}>{STAGE[t.stage].label} · </Box>}
+            {t.detail}
+          </Typography>
+        )}
+        {t.needsPhone && !t.phone && !t.done && <NeedsPhone t={t} onSaved={onReload} onOpenFacility={onOpenFacility} />}
         {t.reason && t.reason.includes(":") && !t.done && <Typography sx={{ fontSize: 12.5, color: IOS.blue }}>They said: {t.reason.split(": ").slice(1).join(": ")}</Typography>}
         {channel === "email" && t.outcome === "replied" && <Typography sx={{ fontSize: 12.5, color: IOS.greenText }}>Answer from your inbox today. Their follow-ups are stopped.</Typography>}
       </Box>

@@ -29,7 +29,10 @@ const Label = ({ children }) => (
 );
 
 /** One facility: where it stands, the people there, what we've done, and logging the next touch. */
-export default function FacilityDrawer({ id, onClose, onChanged }) {
+export default function FacilityDrawer({ id: openId, onClose, onChanged }) {
+  // The facility shown: the one opened, or another building in its group you clicked.
+  const [id, setId] = useState(openId);
+  useEffect(() => setId(openId), [openId]);
   const [d, setD] = useState(null);
   const [error, setError] = useState("");
   const [log, setLog] = useState({ kind: "call", outcome: "", notes: "", contactId: "", playId: "", stage: "", nextStep: "", nextDate: "" });
@@ -128,6 +131,8 @@ export default function FacilityDrawer({ id, onClose, onChanged }) {
           {f && (
             <Box sx={{ display: "flex", gap: 0.75, mt: 0.75, flexWrap: "wrap" }}>
               {f.accountType === "company" && <Tag color={IOS.purple}>Company{f.facilityType ? ` · ${f.facilityType}` : ""}</Tag>}
+              {f.accountType === "group" && <Tag color="#FF2D55">Group of facilities</Tag>}
+              {f.placeholder && <Tag color={IOS.orange}>Placeholder: rename it and add its number</Tag>}
               {f.tenantId && <Tag color={IOS.green}>Customer</Tag>}
               {f.tier && <Tag color={IOS.blue}>Tier {f.tier}</Tag>}
               {f.stage && <Tag>{f.stage}</Tag>}
@@ -282,10 +287,16 @@ export default function FacilityDrawer({ id, onClose, onChanged }) {
 
             {d.sameGroup.length > 0 && (
               <>
-                <Label>Other buildings in {f.group} ({d.sameGroup.length})</Label>
-                <Typography sx={{ fontSize: 13.5, color: IOS.secondary }}>
-                  {d.sameGroup.map((s) => `${s.name}${s.tenantId ? " ✓" : ""}`).join(" · ")}
-                </Typography>
+                <Label>{f.accountType === "group" ? `Its buildings (${d.sameGroup.filter((s) => s.accountType !== "group").length})` : `Other buildings in ${f.group} (${d.sameGroup.length})`}</Label>
+                <Box sx={{ display: "flex", flexWrap: "wrap", gap: 0.75 }}>
+                  {d.sameGroup.map((s) => (
+                    <Button key={s._id} size="small" variant="outlined" onClick={() => setId(s._id)} sx={{ textTransform: "none", borderRadius: IOS.radius.round, color: s.placeholder ? IOS.orangeText : IOS.ink, borderColor: IOS.hairline }}>
+                      {s.accountType === "group" ? `${s.name} (the group)` : s.name}
+                      {s.tenantId ? " ✓" : ""}
+                      {s.stage ? ` · ${s.stage}` : ""}
+                    </Button>
+                  ))}
+                </Box>
               </>
             )}
           </>

@@ -74,10 +74,10 @@ const GROUPS = [
     ink: "#0062CC", // the same color, dark enough for text
     items: [
       { id: "playbook", label: "Ideal customer (ICP)", Comp: HqPlaybookRead, title: "Ideal customer and playbook", sub: "Who we sell to (the buildings and the people in them), why they buy, and how we sell to them." },
-      { id: "facilities", label: "Facilities (accounts)", Comp: HqFacilities, title: "Facilities: our accounts", sub: "Every building that fits our ideal customer. Open one to call it, log it and see its history." },
+      { id: "facilities", label: "Facilities (accounts)", Comp: HqFacilities, title: "Facilities: our accounts", sub: "Every building that fits our ideal customer, and the companies that serve many buildings (contract dining and housekeeping, multi-building operators). Open one to call it, log it and see its history." },
       { id: "people", label: "Contacts (leads)", Comp: HqPeople, title: "Contacts: our leads", sub: "The people at those buildings who decide or schedule, executives first." },
       { id: "facebook", label: "Facebook groups & people", Comp: HqFacebook, title: "Facebook groups and people", sub: "The groups where our buyers talk, and the people we've met there. Everything here also shows up in This week." },
-      { id: "government", label: "Government bids", Comp: HqGovernment, title: "Government bids", sub: "Federal listings from SAM.gov every morning, state and county ones you add, and where we stand on each. Deadlines also show in This week." },
+      { id: "government", label: "Government bids", Comp: HqGovernment, title: "Government bids", sub: "The places we check by hand for bids (Euna, the Georgia registry, Sourcewell, city pages), federal listings from SAM.gov every morning, and where we stand on each. Checks due and deadlines also show in This week." },
     ],
   },
   {

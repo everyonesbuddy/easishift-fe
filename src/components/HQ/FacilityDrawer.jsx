@@ -127,6 +127,7 @@ export default function FacilityDrawer({ id, onClose, onChanged }) {
           <Typography sx={{ fontWeight: 700, fontSize: 20, letterSpacing: "-0.01em" }}>{f?.name || "…"}</Typography>
           {f && (
             <Box sx={{ display: "flex", gap: 0.75, mt: 0.75, flexWrap: "wrap" }}>
+              {f.accountType === "company" && <Tag color={IOS.purple}>Company{f.facilityType ? ` · ${f.facilityType}` : ""}</Tag>}
               {f.tenantId && <Tag color={IOS.green}>Customer</Tag>}
               {f.tier && <Tag color={IOS.blue}>Tier {f.tier}</Tag>}
               {f.stage && <Tag>{f.stage}</Tag>}

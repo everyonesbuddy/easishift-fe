@@ -180,6 +180,11 @@ function EmailPreview({ t, scripts, sender, onClose }) {
             ))}
           </TextField>
         )}
+        {isCall && !t.phone && t.needsPhone && (
+          <Box sx={{ ...box, bgcolor: "rgba(255,149,0,0.08)" }}>
+            <Typography sx={{ fontSize: 13.5 }}>No front-desk number yet. Look it up on their website or Google, save it on the to-do, then call.</Typography>
+          </Box>
+        )}
         {isCall ? (
           t.phone && (
             <Box sx={box}>
@@ -209,7 +214,7 @@ function EmailPreview({ t, scripts, sender, onClose }) {
                 ))}
               </>
             )}
-            {t.known.spokeWithScheduler && <Typography sx={{ fontSize: 12.5, color: IOS.greenText, mt: 0.5, fontWeight: 600 }}>You've talked with the scheduler at this building, so the script below says so.</Typography>}
+            {t.known.spokeWithScheduler && <Typography sx={{ fontSize: 12.5, color: IOS.greenText, mt: 0.5, fontWeight: 600 }}>A department head at this building is in, so the script below leads with them.</Typography>}
           </Box>
         )}
         {subject && (
@@ -381,7 +386,57 @@ function Tick({ done, busy, onClick, label }) {
 }
 
 /** One to-do: tick, what it is, how to reach them, take it off the list. */
-function TodoRow({ t, channel, busy, onTick, onRemove, onOpenFacility, onOpenItem, onOutcome, script, scripts = [], sender = "", more = false }) {
+/**
+ * A building on the call list with no number yet: look it up (their
+ * website, Google), save it here, then call. Saving puts it on the facility.
+ */
+function NeedsPhone({ t, onSaved }) {
+  const [open, setOpen] = useState(false);
+  const [phone, setPhone] = useState("");
+  const [saving, setSaving] = useState(false);
+  const search = `https://www.google.com/search?q=${encodeURIComponent([t.title, t.place, "phone"].filter(Boolean).join(" "))}`;
+  const site = t.website ? (/^https?:\/\//i.test(t.website) ? t.website : `https://${t.website}`) : "";
+  const save = async () => {
+    if (!phone.trim()) return;
+    setSaving(true);
+    try {
+      await api.patch(`/hq/facilities/${t.facilityId || t.refId}`, { frontDeskPhone: phone.trim() });
+      toast.success("Number saved. Call away.");
+      onSaved?.();
+    } catch (err) {
+      toast.error(errorText(err, "Couldn't save the number"));
+    } finally {
+      setSaving(false);
+    }
+  };
+  return (
+    <Box sx={{ mt: 0.5, display: "flex", gap: 1, alignItems: "center", flexWrap: "wrap" }}>
+      <Typography component="span" sx={{ fontSize: 12.5, color: IOS.orangeText, fontWeight: 600 }}>No number yet:</Typography>
+      {site && (
+        <ButtonBase component="a" href={site} target="_blank" rel="noreferrer" sx={{ fontSize: 12.5, color: IOS.blue }}>
+          their website
+        </ButtonBase>
+      )}
+      <ButtonBase component="a" href={search} target="_blank" rel="noreferrer" sx={{ fontSize: 12.5, color: IOS.blue }}>
+        look it up on Google
+      </ButtonBase>
+      {open ? (
+        <Box component="span" sx={{ display: "inline-flex", gap: 0.75, alignItems: "center" }}>
+          <TextField size="small" autoFocus placeholder="Front desk number" value={phone} onChange={(e) => setPhone(e.target.value)} onKeyDown={(e) => e.key === "Enter" && save()} sx={{ width: 170, "& input": { py: 0.6, fontSize: 13.5 } }} />
+          <Button size="small" variant="contained" disableElevation disabled={saving || !phone.trim()} onClick={save} sx={{ textTransform: "none", borderRadius: IOS.radius.round, minWidth: 0 }}>
+            {saving ? "Saving…" : "Save"}
+          </Button>
+        </Box>
+      ) : (
+        <ButtonBase onClick={() => setOpen(true)} sx={{ fontSize: 12.5, color: IOS.blue, fontWeight: 600 }}>
+          add the number
+        </ButtonBase>
+      )}
+    </Box>
+  );
+}
+
+function TodoRow({ t, channel, busy, onTick, onRemove, onOpenFacility, onOpenItem, onOutcome, onReload, script, scripts = [], sender = "", more = false }) {
   // The email that fits this person (their step, their building's type), else the campaign's first.
   const withSubject = scripts.filter((x) => x.body && x.subject);
   const rowScript = t.email && withSubject.length ? withSubject[Math.max(0, pickVersion(withSubject, t))] : script;
@@ -495,6 +550,7 @@ function TodoRow({ t, channel, busy, onTick, onRemove, onOpenFacility, onOpenIte
           </Typography>
         )}
         {t.detail && <Typography sx={{ fontSize: 12.5, color: IOS.secondary, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{t.detail}</Typography>}
+        {t.needsPhone && !t.phone && !t.done && <NeedsPhone t={t} onSaved={onReload} />}
         {t.reason && t.reason.includes(":") && !t.done && <Typography sx={{ fontSize: 12.5, color: IOS.blue }}>They said: {t.reason.split(": ").slice(1).join(": ")}</Typography>}
         {channel === "email" && t.outcome === "replied" && <Typography sx={{ fontSize: 12.5, color: IOS.greenText }}>Answer from your inbox today. Their follow-ups are stopped.</Typography>}
       </Box>
@@ -548,7 +604,7 @@ function DayHead({ label, done, total, open, onClick, today }) {
 }
 
 /** One play's week: progress, the list (by day for calls and emails), scripts, and more you can tick. */
-function PlayWeek({ p, data, view, busyId, onTick, onRemove, onOpenFacility, onOpenItem, onAddPiece, onOutcome, sender }) {
+function PlayWeek({ p, data, view, busyId, onTick, onRemove, onOpenFacility, onOpenItem, onAddPiece, onOutcome, onReload, sender }) {
   const target = goal(p);
   const ticked = p.todos.filter((t) => t.done).length;
   const byDay = p.list === "people" || p.list === "content";
@@ -566,7 +622,7 @@ function PlayWeek({ p, data, view, busyId, onTick, onRemove, onOpenFacility, onO
       return n;
     });
   const unit = p.weeklyTarget < 1 ? (p.targetUnit || "").replace(/s$/, "") : p.targetUnit;
-  const rows = (list) => list.map((t) => <TodoRow key={t._id} t={t} channel={p.channel} busy={busyId === t._id} onTick={onTick} onRemove={onRemove} onOpenFacility={onOpenFacility} onOpenItem={onOpenItem} script={script} scripts={p.channel === "email" || p.channel === "calls" ? p.scripts : []} sender={sender} onOutcome={onOutcome} />);
+  const rows = (list) => list.map((t) => <TodoRow key={t._id} t={t} channel={p.channel} busy={busyId === t._id} onTick={onTick} onRemove={onRemove} onOpenFacility={onOpenFacility} onOpenItem={onOpenItem} script={script} scripts={p.channel === "email" || p.channel === "calls" ? p.scripts : []} sender={sender} onOutcome={onOutcome} onReload={onReload} />);
 
   // Today view: today's, plus anything left from earlier days; whole week: every day.
   const days = byDay ? [0, 1, 2, 3, 4, 5, 6].map((d) => [d, p.todos.filter((t) => (t.day ?? data.today) === d)]).filter(([, l]) => l.length) : [];
@@ -888,7 +944,7 @@ export default function HqWeek({ reloadKey, onChanged, audiences = null }) {
     } else setKey((k) => k + 1);
     onChanged?.();
   };
-  const rowProps = { sender, data, view, busyId, onTick: tick, onRemove: remove, onOpenFacility: setOpenFacility, onOpenItem: openItem, onAddPiece: addPiece, onOutcome: outcome };
+  const rowProps = { sender, data, view, busyId, onTick: tick, onRemove: remove, onOpenFacility: setOpenFacility, onOpenItem: openItem, onAddPiece: addPiece, onOutcome: outcome, onReload: () => setKey((k) => k + 1) };
 
   // Today, the whole week, or a look back at any period.
   const toggle = (

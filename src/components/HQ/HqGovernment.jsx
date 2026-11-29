@@ -24,6 +24,7 @@ import api from "./hqApi";
 import { IOS } from "../../theme/ios";
 import { Empty, Section, Tag } from "./HqBits";
 import { errorText } from "./hqFormat";
+import GovPlaces from "./HqGovPlaces";
 
 const TABS = [
   ["new", "New", (l) => l.status === "new"],
@@ -84,6 +85,7 @@ function Listing({ l, busy, onStatus, onOpen }) {
         {[l.agency, LEVELS.find(([k]) => k === l.level)?.[1], l.state, l.noticeType, l.setAside].filter(Boolean).join(" · ")}
       </Typography>
       {l.status === "new" && l.matched && <Typography sx={{ fontSize: 12.5, color: IOS.tertiary }}>Found by: {l.matched}</Typography>}
+      {l.source !== "sam" && l.foundOn && <Typography sx={{ fontSize: 12.5, color: IOS.tertiary }}>Found on {l.foundOn}</Typography>}
       {l.status === "bidding" && l.checklist?.length > 0 && (
         <Typography sx={{ fontSize: 12.5, color: done === l.checklist.length ? IOS.greenText : IOS.secondary }}>
           Checklist: {done} of {l.checklist.length} done
@@ -111,7 +113,7 @@ function Listing({ l, busy, onStatus, onOpen }) {
 const BLANK = { title: "", url: "", agency: "", level: "state", state: "", solicitationNumber: "", dueAt: "", questionsDueAt: "", value: "", notes: "" };
 
 /** Add a listing by hand, or edit any listing's details, dates, notes and checklist. */
-function ListingDialog({ open, listing, statuses, onClose, onSaved, onRemoved }) {
+function ListingDialog({ open, listing, preset, statuses, onClose, onSaved, onRemoved }) {
   const isNew = !listing;
   const [f, setF] = useState(BLANK);
   const [checklist, setChecklist] = useState([]);
@@ -119,10 +121,10 @@ function ListingDialog({ open, listing, statuses, onClose, onSaved, onRemoved })
   const [saving, setSaving] = useState(false);
   useEffect(() => {
     if (!open) return;
-    setF(listing ? { ...BLANK, ...listing, dueAt: toInput(listing.dueAt), questionsDueAt: toInput(listing.questionsDueAt) } : BLANK);
+    setF(listing ? { ...BLANK, ...listing, dueAt: toInput(listing.dueAt), questionsDueAt: toInput(listing.questionsDueAt) } : { ...BLANK, ...(preset || {}) });
     setChecklist(listing?.checklist || []);
     setNewStep("");
-  }, [open, listing]);
+  }, [open, listing, preset]);
   const set = (k) => (e) => setF((x) => ({ ...x, [k]: e.target.value }));
   const fromFeed = listing?.source === "sam";
 
@@ -131,6 +133,7 @@ function ListingDialog({ open, listing, statuses, onClose, onSaved, onRemoved })
     try {
       const body = {
         ...(fromFeed ? {} : { title: f.title, url: f.url, agency: f.agency, level: f.level, state: f.state, solicitationNumber: f.solicitationNumber }),
+        ...(isNew && preset?.portalId ? { portalId: preset.portalId } : {}),
         dueAt: fromInput(f.dueAt),
         questionsDueAt: fromInput(f.questionsDueAt),
         value: f.value,
@@ -162,7 +165,12 @@ function ListingDialog({ open, listing, statuses, onClose, onSaved, onRemoved })
     <Dialog open={open} onClose={onClose} fullWidth maxWidth="sm">
       <DialogTitle sx={{ pb: 1 }}>{isNew ? "Add a listing" : listing.title}</DialogTitle>
       <DialogContent>
-        {isNew && <Typography sx={{ fontSize: 13.5, color: IOS.secondary, mb: 1.5 }}>For state, county and city listings (or a federal one the feed missed). Paste the link so you can get back to it.</Typography>}
+        {isNew && (
+          <Typography sx={{ fontSize: 13.5, color: IOS.secondary, mb: 1.5 }}>
+            {preset?.foundOn ? `Found on ${preset.foundOn}. ` : "For state, county and city listings (or a federal one the feed missed). "}Paste the link so you can get back to it, and the due dates so This week can remind you.
+          </Typography>
+        )}
+        {!isNew && !fromFeed && listing.foundOn && <Typography sx={{ fontSize: 13.5, color: IOS.secondary, mb: 1.5 }}>Found on {listing.foundOn}</Typography>}
         {fromFeed && <Typography sx={{ fontSize: 13.5, color: IOS.secondary, mb: 1.5 }}>{[listing.agency, listing.solicitationNumber, listing.naics && `NAICS ${listing.naics}`].filter(Boolean).join(" · ")}</Typography>}
         <Box sx={{ display: "grid", gridTemplateColumns: { xs: "1fr", sm: "1fr 1fr" }, gap: 1.5, pt: 0.5 }}>
           {!fromFeed && (
@@ -233,7 +241,13 @@ export default function HqGovernment({ reloadKey, onChanged }) {
   const [error, setError] = useState("");
   const [tab, setTab] = useState("new");
   const [busy, setBusy] = useState("");
-  const [dialog, setDialog] = useState(null); // { listing } or { listing: null } to add
+  const [dialog, setDialog] = useState(null); // { listing } or { listing: null, preset } to add
+  const [checkingPlace, setCheckingPlace] = useState(null); // a place being checked by hand
+  const [added, setAdded] = useState(0); // listings added from it during this check
+  const startCheck = useCallback((p) => {
+    setAdded(0);
+    setCheckingPlace(p);
+  }, []);
 
   const load = useCallback(async () => {
     try {
@@ -250,14 +264,17 @@ export default function HqGovernment({ reloadKey, onChanged }) {
     load().then((d) => {
       // Open on the tab with something in it, and open a listing linked from This week.
       if (!d) return;
-      const id = new URLSearchParams(window.location.search).get("listing");
+      const params = new URLSearchParams(window.location.search);
+      const id = params.get("listing");
       const linked = id && d.listings.find((l) => l._id === id);
+      const place = params.get("portal") && (d.portals || []).find((p) => p._id === params.get("portal"));
+      if (place) startCheck(place);
       if (linked) {
         setTab(TABS.find(([, , f]) => f(linked))?.[0] || "new");
         setDialog({ listing: linked });
       } else if (!d.listings.some((l) => l.status === "new") && d.listings.some(TABS[1][2])) setTab("active");
     });
-  }, [load, reloadKey]);
+  }, [load, reloadKey, startCheck]);
 
   const counts = useMemo(() => Object.fromEntries(TABS.map(([k, , f]) => [k, (data?.listings || []).filter(f).length])), [data]);
   const shown = useMemo(() => (data?.listings || []).filter(TABS.find(([k]) => k === tab)[2]), [data, tab]);
@@ -338,8 +355,21 @@ export default function HqGovernment({ reloadKey, onChanged }) {
         </Section>
       )}
 
+      <GovPlaces
+        data={data}
+        setData={setData}
+        checking={checkingPlace}
+        setChecking={(p) => (p ? startCheck(p) : setCheckingPlace(null))}
+        added={added}
+        onAddListing={(p) => setDialog({ listing: null, preset: { level: LEVELS.some(([k]) => k === p.level) ? p.level : "other", state: p.state || "", portalId: p._id, foundOn: p.name } })}
+        onChanged={(reload) => {
+          if (reload) load();
+          onChanged?.();
+        }}
+      />
+
       <Section
-        title="Federal listings from SAM.gov"
+        title="Listings: SAM.gov and the ones you add"
         note={
           feed.on
             ? `Checked every morning for listings about scheduling, staffing, workforce management and timekeeping, plus software publishers' listings that mention them.${checking ? " Checking SAM.gov now. It can take a few minutes; you can leave this page." : feed.lastTriedAt ? ` Last checked ${new Date(feed.lastTriedAt).toLocaleString(undefined, { weekday: "short", month: "short", day: "numeric", hour: "numeric", minute: "2-digit" })}${feed.lastAdded != null && !feed.lastError ? `, ${feed.lastAdded} new` : ""}.` : " Not checked yet."}`
@@ -394,10 +424,12 @@ export default function HqGovernment({ reloadKey, onChanged }) {
       <ListingDialog
         open={Boolean(dialog)}
         listing={dialog?.listing || null}
+        preset={dialog?.preset || null}
         statuses={data.statuses}
         onClose={() => setDialog(null)}
         onSaved={(l) => {
           replace(l);
+          if (!dialog?.listing && dialog?.preset?.portalId) setAdded((x) => x + 1);
           setDialog(null);
           toast.success("Saved.");
           load();

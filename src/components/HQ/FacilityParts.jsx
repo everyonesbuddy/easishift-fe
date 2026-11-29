@@ -37,6 +37,8 @@ export function DeleteButton({ onConfirm, label = "Delete", size = 15 }) {
 export function EditFacility({ facility, stages, onSaved, onCancel }) {
   const [f, setF] = useState({
     name: facility.name || "",
+    accountType: facility.accountType || "building",
+    facilityType: facility.facilityType || "",
     city: facility.city || "",
     state: facility.state || "",
     group: facility.group || "",
@@ -68,6 +70,11 @@ export function EditFacility({ facility, stages, onSaved, onCancel }) {
   return (
     <Box sx={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 1, p: 1.5, bgcolor: IOS.surface, borderRadius: IOS.radius.cell }}>
       <TextField {...field} label="Name" value={f.name} onChange={set("name")} sx={{ ...field.sx, gridColumn: "1 / -1" }} />
+      <TextField {...field} select label="Kind" value={f.accountType} onChange={set("accountType")}>
+        <MenuItem value="building">A building</MenuItem>
+        <MenuItem value="company">A company serving many buildings</MenuItem>
+      </TextField>
+      <TextField {...field} label="Type" placeholder={f.accountType === "company" ? "Contract dining" : "Assisted living"} value={f.facilityType} onChange={set("facilityType")} />
       <TextField {...field} label="City" value={f.city} onChange={set("city")} />
       <TextField {...field} label="State" value={f.state} onChange={set("state")} />
       <TextField {...field} label="Group / company" value={f.group} onChange={set("group")} />

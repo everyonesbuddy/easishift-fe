@@ -751,6 +751,7 @@ export default function HqWeek({ reloadKey, onChanged, audiences = null }) {
   const [data, setData] = useState(null);
   const [gov, setGov] = useState([]); // government deadlines (only the week load sends them)
   const [success, setSuccess] = useState([]); // customer check-ins and red customers (same)
+  const [companies, setCompanies] = useState([]); // next steps with companies that serve many buildings (same)
   const navigate = useNavigate();
   const [error, setError] = useState("");
   const [view, setView] = useState("today");
@@ -777,6 +778,7 @@ export default function HqWeek({ reloadKey, onChanged, audiences = null }) {
         setData(res.data);
         setGov(res.data.gov || []);
         setSuccess(res.data.success || []);
+        setCompanies(res.data.companies || []);
       })
       .catch((err) => !off && setError(errorText(err, "Couldn't load this week")));
     return () => {
@@ -925,21 +927,44 @@ export default function HqWeek({ reloadKey, onChanged, audiences = null }) {
           ))}
         </Box>
       )}
-      {/* Government contract deadlines: questions and responses due soon */}
-      {!audiences && gov.length > 0 && (
+      {/* Companies that serve many buildings: next steps due, and the ones without one */}
+      {!audiences && companies.length > 0 && (
         <Box sx={{ bgcolor: IOS.surface, border: `1px solid ${IOS.hairline}`, borderRadius: IOS.radius.card, p: { xs: 2, md: 2.5 } }}>
-          <Typography sx={{ fontWeight: 700, fontSize: 15.5, mb: 0.75 }}>Government contract deadlines</Typography>
-          {gov.map((t) => (
+          <Typography sx={{ fontWeight: 700, fontSize: 15.5 }}>Companies</Typography>
+          <Typography sx={{ fontSize: 13, color: IOS.secondary, mb: 0.75 }}>Contract dining and housekeeping firms and multi-building operators. Open one to log what happened and set the next step.</Typography>
+          {companies.map((t) => (
             <ButtonBase
               key={`${t.refId}:${t.kind}`}
-              onClick={() => navigate(`/hq/government?listing=${t.refId}`)}
+              onClick={() => setOpenFacility(t.refId)}
               sx={{ display: "flex", gap: 1, alignItems: "baseline", flexWrap: "wrap", justifyContent: "flex-start", textAlign: "left", py: 0.5, width: "100%" }}
             >
-              <Box component="span" sx={{ fontSize: 12.5, fontWeight: 700, color: t.kind === "overdue" ? IOS.secondary : t.kind === "due" ? IOS.redText : IOS.orangeText, whiteSpace: "nowrap" }}>{t.title}</Box>
-              <Box component="span" sx={{ fontSize: 14, fontWeight: 600 }}>{t.listing}</Box>
+              <Box component="span" sx={{ fontSize: 12.5, fontWeight: 700, color: t.kind === "late" ? IOS.redText : t.kind === "due" ? IOS.orangeText : IOS.secondary, whiteSpace: "nowrap" }}>
+                {t.kind === "plan" ? t.title : `${t.title} · ${new Date(t.at).toLocaleDateString(undefined, { weekday: "short", month: "short", day: "numeric" })}`}
+              </Box>
+              <Box component="span" sx={{ fontSize: 14, fontWeight: 600 }}>{t.name}</Box>
               <Box component="span" sx={{ fontSize: 13, color: IOS.secondary }}>{t.detail}</Box>
             </ButtonBase>
           ))}
+        </Box>
+      )}
+      {/* Government: deadlines on bids we're after, and the places to check by hand */}
+      {!audiences && gov.length > 0 && (
+        <Box sx={{ bgcolor: IOS.surface, border: `1px solid ${IOS.hairline}`, borderRadius: IOS.radius.card, p: { xs: 2, md: 2.5 } }}>
+          <Typography sx={{ fontWeight: 700, fontSize: 15.5, mb: 0.75 }}>Government contracts</Typography>
+          {gov.map((t) => {
+            const place = t.kind === "portal" || t.kind === "register";
+            return (
+              <ButtonBase
+                key={`${t.refId}:${t.kind}`}
+                onClick={() => navigate(place ? `/hq/government?portal=${t.refId}` : `/hq/government?listing=${t.refId}`)}
+                sx={{ display: "flex", gap: 1, alignItems: "baseline", flexWrap: "wrap", justifyContent: "flex-start", textAlign: "left", py: 0.5, width: "100%" }}
+              >
+                <Box component="span" sx={{ fontSize: 12.5, fontWeight: 700, color: place ? IOS.blue : t.kind === "overdue" ? IOS.secondary : t.kind === "due" ? IOS.redText : IOS.orangeText, whiteSpace: "nowrap" }}>{t.title}</Box>
+                <Box component="span" sx={{ fontSize: 14, fontWeight: 600 }}>{t.listing}</Box>
+                <Box component="span" sx={{ fontSize: 13, color: IOS.secondary }}>{t.detail}</Box>
+              </ButtonBase>
+            );
+          })}
         </Box>
       )}
       {/* The week at a glance */}

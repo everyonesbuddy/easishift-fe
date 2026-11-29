@@ -11,14 +11,15 @@ const COLS = "minmax(220px, 2.2fr) 1fr 70px minmax(150px, 1.4fr) 110px 90px 90px
 
 /** Every facility we market to: call-list buildings, CRM entry points and signups. */
 export default function HqFacilities({ reloadKey, onChanged }) {
-  const [filters, setFilters] = useState({ q: "", tier: "", stage: "", state: "", customers: "", sort: "tier" });
+  const [filters, setFilters] = useState({ q: "", kind: "", tier: "", stage: "", state: "", customers: "", sort: "tier" });
   const [q, setQ] = useState("");
   const [data, setData] = useState(null);
   const [page, setPage] = useState(1);
   const [error, setError] = useState("");
   const [open, setOpen] = useState(null);
   const [adding, setAdding] = useState(false);
-  const [draft, setDraft] = useState({ name: "", city: "", state: "", group: "" });
+  const [draft, setDraft] = useState({ name: "", accountType: "building", city: "", state: "", group: "" });
+  const [startingUp, setStartingUp] = useState(false);
 
   // Search as you type, a beat after the last key.
   useEffect(() => {
@@ -51,7 +52,7 @@ export default function HqFacilities({ reloadKey, onChanged }) {
     try {
       const res = await api.post("/hq/facilities", draft);
       setAdding(false);
-      setDraft({ name: "", city: "", state: "", group: "" });
+      setDraft({ name: "", accountType: "building", city: "", state: "", group: "" });
       setOpen(res.data.facility._id);
       setPage(1);
       setFilters((f) => ({ ...f }));
@@ -60,19 +61,55 @@ export default function HqFacilities({ reloadKey, onChanged }) {
     }
   };
 
+  // The contract dining and housekeeping firms from our research, as companies (only the ones not here yet).
+  const addStarters = async () => {
+    setStartingUp(true);
+    try {
+      const { data: r } = await api.post("/hq/facilities/starter-companies");
+      toast.success(r.added ? `Added ${r.added} ${r.added === 1 ? "company" : "companies"}. Open one to find the right person and set a next step.` : "They're all here already.");
+      setPage(1);
+      setFilters((f) => ({ ...f, kind: "company" }));
+    } catch (err) {
+      toast.error(errorText(err, "Couldn't add them"));
+    } finally {
+      setStartingUp(false);
+    }
+  };
+
   const sel = { size: "small", select: true, sx: { minWidth: 130, bgcolor: IOS.surface } };
+  const companies = filters.kind === "company";
 
   return (
     <Section
-      title={data ? `${n(data.total)} facilities` : "Facilities"}
+      title={data ? `${n(data.total)} ${companies ? (data.total === 1 ? "company" : "companies") : "facilities"}` : "Facilities"}
+      note={companies ? "Firms that serve many buildings: contract dining and housekeeping, multi-building operators. One deal reaches every building they run. They stay off the building call lists; their next steps show in This week." : undefined}
       right={
-        <Button size="small" variant="outlined" onClick={() => setAdding((a) => !a)} sx={{ borderRadius: IOS.radius.round, textTransform: "none" }}>
-          {adding ? "Cancel" : "Add facility"}
-        </Button>
+        <Box sx={{ display: "flex", gap: 1, flexWrap: "wrap", justifyContent: "flex-end" }}>
+          {companies && (
+            <Button size="small" onClick={addStarters} disabled={startingUp} sx={{ borderRadius: IOS.radius.round, textTransform: "none" }}>
+              {startingUp ? "Adding…" : "Add the companies from our research"}
+            </Button>
+          )}
+          <Button
+            size="small"
+            variant="outlined"
+            onClick={() => {
+              setDraft((d) => ({ ...d, accountType: companies ? "company" : "building" }));
+              setAdding((a) => !a);
+            }}
+            sx={{ borderRadius: IOS.radius.round, textTransform: "none" }}
+          >
+            {adding ? "Cancel" : companies ? "Add company" : "Add facility"}
+          </Button>
+        </Box>
       }
     >
       {adding && (
         <Box sx={{ display: "flex", gap: 1, mb: 2, flexWrap: "wrap" }}>
+          <TextField size="small" select label="Kind" value={draft.accountType} onChange={(e) => setDraft({ ...draft, accountType: e.target.value })} sx={{ minWidth: 140 }}>
+            <MenuItem value="building">Building</MenuItem>
+            <MenuItem value="company">Company</MenuItem>
+          </TextField>
           {["name", "city", "state", "group"].map((k) => (
             <TextField key={k} size="small" label={k[0].toUpperCase() + k.slice(1)} value={draft[k]} onChange={(e) => setDraft({ ...draft, [k]: e.target.value })} />
           ))}
@@ -81,6 +118,11 @@ export default function HqFacilities({ reloadKey, onChanged }) {
       )}
       <Box sx={{ display: "flex", gap: 1, flexWrap: "wrap", mb: 2 }}>
         <TextField size="small" placeholder="Search name, group, city, scheduler…" value={q} onChange={(e) => setQ(e.target.value)} sx={{ flex: "1 1 260px", bgcolor: IOS.surface }} />
+        <TextField {...sel} label="Kind" value={filters.kind} onChange={set("kind")}>
+          <MenuItem value="">Buildings & companies</MenuItem>
+          <MenuItem value="building">Buildings</MenuItem>
+          <MenuItem value="company">Companies</MenuItem>
+        </TextField>
         <TextField {...sel} label="Tier" value={filters.tier} onChange={set("tier")}>
           <MenuItem value="">All tiers</MenuItem>
           {[1, 2, 3, 4].map((t) => <MenuItem key={t} value={t}>Tier {t}</MenuItem>)}
@@ -108,7 +150,7 @@ export default function HqFacilities({ reloadKey, onChanged }) {
 
       {error && <Alert severity="error">{error}</Alert>}
       {!data && !error && <CircularProgress size={22} />}
-      {data && !data.facilities.length && <Empty>No facilities yet. Import your call list under Connections.</Empty>}
+      {data && !data.facilities.length && <Empty>{companies ? "No companies yet. Add the ones from our research, or add your own." : "No facilities yet. Import your call list under Connections."}</Empty>}
       {data && data.facilities.length > 0 && (
         <Box sx={{ overflowX: "auto" }}>
           <Box sx={{ minWidth: 900 }}>
@@ -132,7 +174,14 @@ export default function HqFacilities({ reloadKey, onChanged }) {
                     {f.name} {f.customer && <Tag color={IOS.green}>Customer</Tag>}
                   </Typography>
                   <Typography sx={{ fontSize: 12.5, color: IOS.secondary }} noWrap>
-                    {f.group || "Independent"}
+                    {f.accountType === "company" ? (
+                      <>
+                        <Box component="span" sx={{ color: IOS.purple, fontWeight: 650 }}>Company</Box>
+                        {f.facilityType ? ` · ${f.facilityType}` : ""}
+                      </>
+                    ) : (
+                      f.group || "Independent"
+                    )}
                     {f.buildingsInGroup > 1 ? ` · ${f.buildingsInGroup} buildings` : ""}
                   </Typography>
                 </Box>

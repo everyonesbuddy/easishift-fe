@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from "react";
-import { Alert, Box, Button, CircularProgress, Drawer, IconButton, MenuItem, TextField, Typography } from "@mui/material";
+import { Alert, Box, Button, ButtonBase, CircularProgress, Drawer, IconButton, MenuItem, TextField, Typography } from "@mui/material";
 import { FiEdit2, FiExternalLink, FiPhone, FiX } from "react-icons/fi";
 import { toast } from "react-toastify";
 import api from "./hqApi";
@@ -41,6 +41,8 @@ export default function FacilityDrawer({ id: openId, onClose, onChanged }) {
   const [saving, setSaving] = useState(false);
   const [adding, setAdding] = useState(false);
   const [person, setPerson] = useState({ name: "", title: "", email: "", phone: "" });
+  const [addingFacility, setAddingFacility] = useState(false);
+  const [newFacility, setNewFacility] = useState({ name: "", city: "", frontDeskPhone: "" });
 
   const load = useCallback(() => {
     if (!id) return;
@@ -59,6 +61,20 @@ export default function FacilityDrawer({ id: openId, onClose, onChanged }) {
     setD(null);
     load();
   }, [load]);
+
+  // A facility under this group.
+  const addFacility = async () => {
+    try {
+      await api.post("/hq/facilities", { ...newFacility, state: d.facility.state || "", group: d.facility.group || d.facility.name, tier: d.facility.tier || undefined });
+      toast.success(`Added to ${d.facility.name}`);
+      setNewFacility({ name: "", city: "", frontDeskPhone: "" });
+      setAddingFacility(false);
+      load();
+      onChanged?.();
+    } catch (err) {
+      toast.error(errorText(err, "Couldn't add the facility"));
+    }
+  };
 
   const saveLog = async () => {
     setSaving(true);
@@ -131,12 +147,17 @@ export default function FacilityDrawer({ id: openId, onClose, onChanged }) {
           {f && (
             <Box sx={{ display: "flex", gap: 0.75, mt: 0.75, flexWrap: "wrap" }}>
               {f.accountType === "company" && <Tag color={IOS.purple}>Company{f.facilityType ? ` · ${f.facilityType}` : ""}</Tag>}
-              {f.accountType === "group" && <Tag color="#FF2D55">Group of facilities</Tag>}
+              {f.accountType === "group" && <Tag color="#FF2D55">Group</Tag>}
+              {d.groupRecord && (
+                <ButtonBase onClick={() => setId(d.groupRecord._id)} sx={{ fontSize: 12.5, color: IOS.blue, fontWeight: 600 }}>
+                  Part of {d.groupRecord.name} →
+                </ButtonBase>
+              )}
               {f.placeholder && <Tag color={IOS.orange}>Placeholder: rename it and add its number</Tag>}
               {f.tenantId && <Tag color={IOS.green}>Customer</Tag>}
               {f.tier && <Tag color={IOS.blue}>Tier {f.tier}</Tag>}
               {f.stage && <Tag>{f.stage}</Tag>}
-              {f.buildingsInGroup > 1 && <Tag color="#FF2D55">{f.buildingsInGroup} buildings in group</Tag>}
+              {f.buildingsInGroup > 1 && <Tag color="#FF2D55">{f.buildingsInGroup} facilities in group</Tag>}
             </Box>
           )}
         </Box>
@@ -205,6 +226,51 @@ export default function FacilityDrawer({ id: openId, onClose, onChanged }) {
               </>
             )}
 
+            {/* The group and its facilities: at the top of a group, and on a facility, its neighbours. */}
+            {(d.groupSummary || d.sameGroup.length > 0) && (
+              <Box sx={{ mb: 1 }}>
+                {d.groupSummary && (
+                  <Box sx={{ p: 1.5, borderRadius: IOS.radius.cell, bgcolor: IOS.surface, mt: 1 }}>
+                    <Typography sx={{ fontWeight: 700, fontSize: 14.5 }}>
+                      {d.groupSummary.paying.length ? `${d.groupSummary.paying.length} paying` : "None paying yet"}
+                      {d.groupSummary.using.length ? ` · ${d.groupSummary.using.length} using it` : ""}
+                      {d.groupSummary.departmentHeadIn ? ` · ${d.groupSummary.departmentHeadIn} with a department head in` : ""}
+                      {` · ${d.groupSummary.buildings}${d.groupSummary.expected && d.groupSummary.expected > d.groupSummary.buildings ? ` of ${d.groupSummary.expected}` : ""} facilities on our list`}
+                    </Typography>
+                    {d.groupSummary.paying.length > 0 && <Typography sx={{ fontSize: 13, color: IOS.secondary }}>Paying: {d.groupSummary.paying.join(", ")}</Typography>}
+                    {d.groupSummary.placeholders > 0 && <Typography sx={{ fontSize: 13, color: IOS.orangeText }}>{d.groupSummary.placeholders} placeholder{d.groupSummary.placeholders === 1 ? "" : "s"} to rename: open one, rename it and add its number</Typography>}
+                  </Box>
+                )}
+                <Box sx={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
+                  <Label>{f.accountType === "group" ? `Its facilities (${d.sameGroup.filter((s) => s.accountType !== "group").length})` : `Other facilities in ${f.group} (${d.sameGroup.filter((s) => s.accountType !== "group").length})`}</Label>
+                  {f.accountType === "group" && (
+                    <Button size="small" onClick={() => setAddingFacility((a) => !a)} sx={{ mt: 1.5 }}>
+                      {addingFacility ? "Cancel" : "Add a facility"}
+                    </Button>
+                  )}
+                </Box>
+                {addingFacility && (
+                  <Box sx={{ display: "grid", gridTemplateColumns: { xs: "1fr", sm: "1fr 1fr" }, gap: 1, mb: 1 }}>
+                    <TextField size="small" label="Facility name" value={newFacility.name} onChange={(e) => setNewFacility({ ...newFacility, name: e.target.value })} sx={{ gridColumn: "1 / -1", bgcolor: IOS.surface }} />
+                    <TextField size="small" label="City" value={newFacility.city} onChange={(e) => setNewFacility({ ...newFacility, city: e.target.value })} sx={{ bgcolor: IOS.surface }} />
+                    <TextField size="small" label="Front-desk phone" value={newFacility.frontDeskPhone} onChange={(e) => setNewFacility({ ...newFacility, frontDeskPhone: e.target.value })} sx={{ bgcolor: IOS.surface }} />
+                    <Button variant="contained" disableElevation disabled={!newFacility.name.trim()} onClick={addFacility} sx={{ gridColumn: "1 / -1" }}>
+                      Add to {f.name}
+                    </Button>
+                  </Box>
+                )}
+                <Box sx={{ display: "flex", flexWrap: "wrap", gap: 0.75 }}>
+                  {d.sameGroup.map((s) => (
+                    <Button key={s._id} size="small" variant="outlined" onClick={() => setId(s._id)} sx={{ textTransform: "none", borderRadius: IOS.radius.round, color: s.placeholder ? IOS.orangeText : IOS.ink, borderColor: IOS.hairline }}>
+                      {s.accountType === "group" ? `${s.name} (the group)` : s.name}
+                      {s.step ? ` · ${s.step.label}` : s.tenantId ? " ✓" : s.stage ? ` · ${s.stage}` : ""}
+                    </Button>
+                  ))}
+                  {f.accountType === "group" && !d.sameGroup.length && <Typography sx={{ fontSize: 13, color: IOS.secondary }}>No facilities yet. Add the first one.</Typography>}
+                </Box>
+              </Box>
+            )}
+
             {(f.scheduler?.name || f.scheduler?.email) && (
               <>
                 <Label>Scheduler</Label>
@@ -213,7 +279,7 @@ export default function FacilityDrawer({ id: openId, onClose, onChanged }) {
             )}
 
             <Box sx={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
-              <Label>People here</Label>
+              <Label>{f.accountType === "group" ? "People at the group level" : "People here"}</Label>
               <Button size="small" onClick={() => setAdding((a) => !a)} sx={{ mt: 1.5 }}>
                 {adding ? "Cancel" : "Add person"}
               </Button>
@@ -235,7 +301,7 @@ export default function FacilityDrawer({ id: openId, onClose, onChanged }) {
 
             {d.groupContacts.length > 0 && (
               <>
-                <Label>Elsewhere in {f.group}</Label>
+                <Label>At the group level ({f.group})</Label>
                 <Box sx={{ bgcolor: IOS.surface, borderRadius: IOS.radius.cell, px: 1.5 }}>
                   {d.groupContacts.slice(0, 12).map((c) => <PersonRow key={c._id} c={c} onChanged={changed} />)}
                 </Box>
@@ -285,20 +351,6 @@ export default function FacilityDrawer({ id: openId, onClose, onChanged }) {
               )}
             </Box>
 
-            {d.sameGroup.length > 0 && (
-              <>
-                <Label>{f.accountType === "group" ? `Its buildings (${d.sameGroup.filter((s) => s.accountType !== "group").length})` : `Other buildings in ${f.group} (${d.sameGroup.length})`}</Label>
-                <Box sx={{ display: "flex", flexWrap: "wrap", gap: 0.75 }}>
-                  {d.sameGroup.map((s) => (
-                    <Button key={s._id} size="small" variant="outlined" onClick={() => setId(s._id)} sx={{ textTransform: "none", borderRadius: IOS.radius.round, color: s.placeholder ? IOS.orangeText : IOS.ink, borderColor: IOS.hairline }}>
-                      {s.accountType === "group" ? `${s.name} (the group)` : s.name}
-                      {s.tenantId ? " ✓" : ""}
-                      {s.stage ? ` · ${s.stage}` : ""}
-                    </Button>
-                  ))}
-                </Box>
-              </>
-            )}
           </>
         )}
       </Box>

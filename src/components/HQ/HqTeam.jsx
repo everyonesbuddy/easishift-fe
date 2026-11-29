@@ -220,6 +220,7 @@ export default function HqTeam() {
                   <Typography sx={{ fontWeight: 700, fontSize: 14.5, flex: 1, minWidth: 0 }} noWrap>{w.name}</Typography>
                   {w.paid ? <Tag color={IOS.green}>Paying</Tag> : w.trialDaysLeft !== null ? <Tag color={IOS.blue}>Trial</Tag> : w.tag ? <Tag>{cap(w.tag.kind)}</Tag> : <Tag>Free</Tag>}
                 </Box>
+                {w.place?.group && <Typography sx={{ fontSize: 12.5, color: IOS.secondary }} noWrap>{w.place.facility && w.place.facility !== w.name ? `${w.place.facility} · ` : ""}{w.place.group}</Typography>}
                 <Typography sx={{ fontSize: 12.5, color: IOS.secondary, ...num }}>
                   {w.seen7} of {w.people} seen this week{w.neverSeen ? ` · ${w.neverSeen} never` : ""}
                 </Typography>

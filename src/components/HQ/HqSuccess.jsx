@@ -163,6 +163,7 @@ function CustomerDialog({ c, stages, onClose, onSaved, onTagged }) {
         <Dot level={c.health.level} />
         <Box sx={{ flex: 1, minWidth: 0 }}>
           <Typography sx={{ fontSize: 19, fontWeight: 750 }}>{c.name}</Typography>
+          {c.place?.group && <Typography sx={{ fontSize: 12.5, color: IOS.secondary }}>{c.place.facility && c.place.facility !== c.name ? `${c.place.facility} · ` : ""}{c.place.group}</Typography>}
           <Typography sx={{ fontSize: 13, color: IOS.secondary }}>
             {c.stageLabel} · day {c.day}
             {c.owner ? ` · ${c.owner}` : " · no owner yet"}
@@ -377,6 +378,7 @@ export default function HqSuccess() {
               <Dot level={c.health.level} />
               <Box sx={{ minWidth: 0 }}>
                 <Typography sx={{ fontWeight: 700, fontSize: 15 }}>{c.name}</Typography>
+                {c.place?.group && <Typography sx={{ fontSize: 12.5, color: IOS.secondary }}>{c.place.facility && c.place.facility !== c.name ? `${c.place.facility} · ` : ""}{c.place.group}</Typography>}
                 <Typography sx={{ fontSize: 12.5, color: IOS.secondary }}>
                   {c.stageLabel} · day {c.day} · {c.owner || "no owner yet"}
                 </Typography>

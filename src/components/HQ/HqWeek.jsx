@@ -837,6 +837,7 @@ export default function HqWeek({ reloadKey, onChanged, audiences = null }) {
   const [gov, setGov] = useState([]); // government deadlines (only the week load sends them)
   const [success, setSuccess] = useState([]); // customer check-ins and red customers (same)
   const [companies, setCompanies] = useState([]); // next steps with companies that serve many buildings (same)
+  const [groups, setGroups] = useState([]); // groups with a paying building: talk about the rest (same)
   const navigate = useNavigate();
   const [error, setError] = useState("");
   const [view, setView] = useState("today");
@@ -864,6 +865,7 @@ export default function HqWeek({ reloadKey, onChanged, audiences = null }) {
         setGov(res.data.gov || []);
         setSuccess(res.data.success || []);
         setCompanies(res.data.companies || []);
+        setGroups(res.data.groups || []);
       })
       .catch((err) => !off && setError(errorText(err, "Couldn't load this week")));
     return () => {
@@ -1008,6 +1010,26 @@ export default function HqWeek({ reloadKey, onChanged, audiences = null }) {
               <Box component="span" sx={{ fontSize: 14, fontWeight: 650, color: t.kind === "checkin" ? IOS.ink : IOS.redText }}>{t.title}</Box>
               {t.detail && <Box component="span" sx={{ fontSize: 13, color: IOS.secondary }}>{t.detail}</Box>}
               {t.owner && <Box component="span" sx={{ fontSize: 12.5, color: IOS.tertiary }}>· {t.owner}</Box>}
+            </ButtonBase>
+          ))}
+        </Box>
+      )}
+      {/* Groups of facilities with a paying building: the conversation about their other buildings */}
+      {!audiences && groups.length > 0 && (
+        <Box sx={{ bgcolor: IOS.surface, border: `1px solid ${IOS.hairline}`, borderRadius: IOS.radius.card, p: { xs: 2, md: 2.5 } }}>
+          <Typography sx={{ fontWeight: 700, fontSize: 15.5 }}>Groups</Typography>
+          <Typography sx={{ fontSize: 13, color: IOS.secondary, mb: 0.75 }}>A building in the group pays, so talk to the group about the rest. Open one to log it and set the next step.</Typography>
+          {groups.map((t) => (
+            <ButtonBase
+              key={`${t.refId}:${t.kind}`}
+              onClick={() => setOpenFacility(t.refId)}
+              sx={{ display: "flex", gap: 1, alignItems: "baseline", flexWrap: "wrap", justifyContent: "flex-start", textAlign: "left", py: 0.5, width: "100%" }}
+            >
+              <Box component="span" sx={{ fontSize: 12.5, fontWeight: 700, color: t.kind === "late" ? IOS.redText : t.kind === "due" ? IOS.orangeText : "#FF2D55", whiteSpace: "nowrap" }}>
+                {t.kind === "plan" ? t.title : `${t.title} · ${new Date(t.at).toLocaleDateString(undefined, { weekday: "short", month: "short", day: "numeric" })}`}
+              </Box>
+              <Box component="span" sx={{ fontSize: 14, fontWeight: 600 }}>{t.name}</Box>
+              <Box component="span" sx={{ fontSize: 13, color: IOS.secondary }}>{t.detail}</Box>
             </ButtonBase>
           ))}
         </Box>

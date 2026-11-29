@@ -120,6 +120,12 @@ function pickVersion(versions, t) {
     const pref = versions.findIndex((x) => test(x) && (t.known?.assisted ? al(x) : true) && fits(x));
     return pref >= 0 ? pref : versions.findIndex((x) => test(x) && fits(x));
   };
+  // A recap after a call: the one for who it is and what happened.
+  if (/^Recap/.test(t.reason || "")) {
+    const want = t.stage === "executive" ? /executive director/i : /Booked/.test(t.reason) ? /setup is booked/i : /department head/i;
+    const k = versions.findIndex((x) => /^Recap/.test(x.label || "") && want.test(x.label || ""));
+    if (k >= 0) return k;
+  }
   if (t.step) return first((x) => new RegExp(`Email ${t.step}\\b`).test(x.label || ""));
   if (/^Try again/.test(t.reason || "")) return first((x) => /voicemail/i.test(x.label || ""));
   if (t.known?.spokeWithScheduler) {

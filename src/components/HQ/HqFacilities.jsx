@@ -11,7 +11,7 @@ const COLS = "minmax(220px, 2.2fr) 1fr 70px minmax(150px, 1.4fr) 110px 90px 90px
 
 /** Every facility we market to: call-list buildings, CRM entry points and signups. */
 export default function HqFacilities({ reloadKey, onChanged }) {
-  const [filters, setFilters] = useState({ q: "", kind: "", tier: "", stage: "", state: "", customers: "", sort: "tier" });
+  const [filters, setFilters] = useState({ q: "", kind: "group", tier: "", stage: "", state: "", customers: "", sort: "tier" });
   const [q, setQ] = useState("");
   const [data, setData] = useState(null);
   const [page, setPage] = useState(1);
@@ -19,6 +19,7 @@ export default function HqFacilities({ reloadKey, onChanged }) {
   const [open, setOpen] = useState(null);
   const [adding, setAdding] = useState(false);
   const [draft, setDraft] = useState({ name: "", accountType: "building", city: "", state: "", group: "" });
+  const [newGroup, setNewGroup] = useState({ name: "", facilities: "", city: "", state: "", website: "" });
   const [startingUp, setStartingUp] = useState(false);
 
   // Search as you type, a beat after the last key.
@@ -46,6 +47,21 @@ export default function HqFacilities({ reloadKey, onChanged }) {
   const set = (k) => (e) => {
     setPage(1);
     setFilters((f) => ({ ...f, [k]: e.target.value }));
+  };
+
+  // A group first, with how many facilities it has: they start as placeholders to rename.
+  const addGroup = async () => {
+    try {
+      const res = await api.post("/hq/groups", { ...newGroup, facilities: Number(newGroup.facilities) || 0 });
+      setAdding(false);
+      setNewGroup({ name: "", facilities: "", city: "", state: "", website: "" });
+      toast.success(res.data.placeholders ? `Added, with ${res.data.placeholders} facilities to rename.` : "Added. Open it to add its facilities.");
+      setOpen(res.data.group._id);
+      setPage(1);
+      setFilters((f) => ({ ...f }));
+    } catch (err) {
+      toast.error(errorText(err, "Couldn't add the group"));
+    }
   };
 
   const add = async () => {
@@ -93,11 +109,17 @@ export default function HqFacilities({ reloadKey, onChanged }) {
 
   const sel = { size: "small", select: true, sx: { minWidth: 130, bgcolor: IOS.surface } };
   const companies = filters.kind === "company";
+  const groupsView = filters.kind === "group";
+  const view = (kind) => {
+    setPage(1);
+    setAdding(false);
+    setFilters((f) => ({ ...f, kind }));
+  };
 
   return (
     <Section
-      title={data ? `${n(data.total)} ${companies ? (data.total === 1 ? "company" : "companies") : "facilities"}` : "Facilities"}
-      note={filters.kind === "group" ? "A group is the owner or operator above its buildings. Its buildings are called one by one, each at its own step. Placeholders (\"… · Facility 2\") are buildings we only have a count for: open one, rename it and add its front-desk number." : companies ? "Firms that serve many buildings: contract dining and housekeeping, multi-building operators. One deal reaches every building they run. They stay off the building call lists; their next steps show in This week." : undefined}
+      title={data ? `${n(data.total)} ${companies ? (data.total === 1 ? "company" : "companies") : groupsView ? (data.total === 1 ? "group" : "groups") : data.total === 1 ? "facility" : "facilities"}` : "Groups"}
+      note={groupsView ? "The top level. A group is an owner or operator (or one building on its own), with its facilities under it and people at either level. Open a group to see its facilities, add one, or rename the placeholders (\"… · Facility 2\")." : filters.kind === "building" ? "Every facility, in its group. Calls work facility by facility, each at its own step." : companies ? "Firms that serve many buildings: contract dining and housekeeping, multi-building operators. One deal reaches every building they run. They stay off the building call lists; their next steps show in This week." : undefined}
       right={
         <Box sx={{ display: "flex", gap: 1, flexWrap: "wrap", justifyContent: "flex-end" }}>
           {filters.kind === "group" && (
@@ -119,31 +141,47 @@ export default function HqFacilities({ reloadKey, onChanged }) {
             }}
             sx={{ borderRadius: IOS.radius.round, textTransform: "none" }}
           >
-            {adding ? "Cancel" : companies ? "Add company" : "Add facility"}
+            {adding ? "Cancel" : companies ? "Add company" : groupsView ? "Add group" : "Add facility"}
           </Button>
         </Box>
       }
     >
-      {adding && (
+      <Box sx={{ display: "flex", gap: 0.5, mb: 2, p: 0.5, bgcolor: IOS.fill, borderRadius: IOS.radius.round, width: "fit-content" }}>
+        {[
+          ["group", "Groups"],
+          ["building", "All facilities"],
+          ["company", "Companies"],
+        ].map(([k, label]) => (
+          <Button key={k} size="small" onClick={() => view(k)} sx={{ textTransform: "none", borderRadius: IOS.radius.round, px: 2, bgcolor: filters.kind === k ? IOS.surface : "transparent", color: filters.kind === k ? IOS.ink : IOS.secondary, fontWeight: filters.kind === k ? 700 : 500, boxShadow: filters.kind === k ? "0 1px 3px rgba(0,0,0,0.12)" : "none" }}>
+            {label}
+          </Button>
+        ))}
+      </Box>
+      {adding && groupsView && (
+        <Box sx={{ display: "flex", gap: 1, mb: 2, flexWrap: "wrap", alignItems: "center" }}>
+          <TextField size="small" label="Group name" placeholder="Cavalier Senior Living" value={newGroup.name} onChange={(e) => setNewGroup({ ...newGroup, name: e.target.value })} sx={{ minWidth: 240 }} />
+          <TextField size="small" type="number" label="Facilities in it" value={newGroup.facilities} onChange={(e) => setNewGroup({ ...newGroup, facilities: e.target.value })} inputProps={{ min: 1, max: 200 }} sx={{ width: 130 }} />
+          {["city", "state", "website"].map((k) => (
+            <TextField key={k} size="small" label={k[0].toUpperCase() + k.slice(1)} value={newGroup[k]} onChange={(e) => setNewGroup({ ...newGroup, [k]: e.target.value })} sx={{ width: k === "state" ? 90 : 160 }} />
+          ))}
+          <Button variant="contained" disableElevation disabled={!newGroup.name.trim()} onClick={addGroup}>Add group</Button>
+          <Typography sx={{ fontSize: 12.5, color: IOS.secondary, flexBasis: "100%" }}>A building on its own is a group of one: name the group like the building, with 1 facility. Its facilities start as "… · Facility 1, 2…" to rename.</Typography>
+        </Box>
+      )}
+      {adding && !groupsView && (
         <Box sx={{ display: "flex", gap: 1, mb: 2, flexWrap: "wrap" }}>
           <TextField size="small" select label="Kind" value={draft.accountType} onChange={(e) => setDraft({ ...draft, accountType: e.target.value })} sx={{ minWidth: 140 }}>
             <MenuItem value="building">Building</MenuItem>
             <MenuItem value="company">Company</MenuItem>
           </TextField>
           {["name", "city", "state", "group"].map((k) => (
-            <TextField key={k} size="small" label={k[0].toUpperCase() + k.slice(1)} value={draft[k]} onChange={(e) => setDraft({ ...draft, [k]: e.target.value })} />
+            <TextField key={k} size="small" label={k === "group" ? "Its group (blank: a group of its own)" : k[0].toUpperCase() + k.slice(1)} value={draft[k]} onChange={(e) => setDraft({ ...draft, [k]: e.target.value })} sx={k === "group" ? { minWidth: 260 } : undefined} />
           ))}
           <Button variant="contained" disableElevation disabled={!draft.name.trim()} onClick={add}>Add</Button>
         </Box>
       )}
       <Box sx={{ display: "flex", gap: 1, flexWrap: "wrap", mb: 2 }}>
         <TextField size="small" placeholder="Search name, group, city, scheduler…" value={q} onChange={(e) => setQ(e.target.value)} sx={{ flex: "1 1 260px", bgcolor: IOS.surface }} />
-        <TextField {...sel} label="Kind" value={filters.kind} onChange={set("kind")}>
-          <MenuItem value="">Buildings & companies</MenuItem>
-          <MenuItem value="building">Buildings</MenuItem>
-          <MenuItem value="group">Groups of facilities</MenuItem>
-          <MenuItem value="company">Companies</MenuItem>
-        </TextField>
         <TextField {...sel} label="Tier" value={filters.tier} onChange={set("tier")}>
           <MenuItem value="">All tiers</MenuItem>
           {[1, 2, 3, 4].map((t) => <MenuItem key={t} value={t}>Tier {t}</MenuItem>)}
@@ -176,7 +214,7 @@ export default function HqFacilities({ reloadKey, onChanged }) {
         <Box sx={{ overflowX: "auto" }}>
           <Box sx={{ minWidth: 900 }}>
             <Box sx={{ display: "grid", gridTemplateColumns: COLS, gap: 1.5, px: 1, pb: 0.75, borderBottom: `1px solid ${IOS.separator}`, fontSize: 12, fontWeight: 700, color: IOS.secondary }}>
-              <span>Facility</span>
+              <span>{groupsView ? "Group" : "Facility"}</span>
               <span>Where</span>
               <span>Tier</span>
               <span>Stage</span>
@@ -197,8 +235,10 @@ export default function HqFacilities({ reloadKey, onChanged }) {
                   <Typography sx={{ fontSize: 12.5, color: IOS.secondary }} noWrap>
                     {f.accountType === "group" ? (
                       <>
-                        <Box component="span" sx={{ color: "#FF2D55", fontWeight: 650 }}>Group of facilities</Box>
-                        {f.buildingsInGroup ? ` · ${f.buildingsInGroup} buildings` : ""}
+                        <Box component="span" sx={{ color: "#FF2D55", fontWeight: 650 }}>Group</Box>
+                        {` · ${f.members?.facilities ?? 0}${f.buildingsInGroup && f.buildingsInGroup > (f.members?.facilities ?? 0) ? ` of ${f.buildingsInGroup}` : ""} ${(f.members?.facilities ?? 0) === 1 && !(f.buildingsInGroup > 1) ? "facility" : "facilities"}`}
+                        {f.members?.customers ? ` · ${f.members.customers} customer${f.members.customers === 1 ? "" : "s"}` : ""}
+                        {f.members?.placeholders ? ` · ${f.members.placeholders} to rename` : ""}
                       </>
                     ) : f.placeholder ? (
                       <>

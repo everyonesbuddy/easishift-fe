@@ -4,12 +4,13 @@ import { FiArrowRight, FiEdit2, FiPrinter } from "react-icons/fi";
 import { useNavigate } from "react-router-dom";
 import { toast } from "react-toastify";
 import api from "./hqApi";
-import { IOS, tint } from "../../theme/ios";
+import { IOS } from "../../theme/ios";
 import { Tag } from "./HqBits";
 import { errorText } from "./hqFormat";
 import { AUDIENCES, CHANNEL_LABELS } from "./usePlaybookPlays";
 import { MESSAGE_FIELDS, targetSentence, targetText } from "./playFormat";
 import BuyerMessage from "./BuyerMessage";
+import PlaybookFlows, { PlayAtAGlance } from "./HqPlaybookFlows";
 
 const PAGE_FOR = { scheduler: "schedulers", director: "leadership", operator: "leadership" };
 
@@ -20,29 +21,6 @@ const H = ({ children, sub }) => (
   </Box>
 );
 const P = ({ children }) => <Typography sx={{ fontSize: 16, lineHeight: 1.7, color: IOS.ink, maxWidth: 820 }}>{children}</Typography>;
-
-function Flow() {
-  const box = (label, sub, color) => (
-    <Box sx={{ flex: "1 1 160px", p: 1.5, borderRadius: "12px", bgcolor: tint(color, 0.08), border: `1px solid ${tint(color, 0.25)}` }}>
-      <Typography sx={{ fontWeight: 700, fontSize: 14, color }}>{label}</Typography>
-      <Typography sx={{ fontSize: 13, color: IOS.secondary, mt: 0.25 }}>{sub}</Typography>
-    </Box>
-  );
-  const arrow = <Box sx={{ alignSelf: "center", color: IOS.tertiary, display: { xs: "none", md: "block" } }}><FiArrowRight /></Box>;
-  return (
-    <Box sx={{ display: "flex", gap: 1, flexWrap: { xs: "wrap", md: "nowrap" }, my: 2 }}>
-      {box("Channels", "Calls, cold email, LinkedIn, Klaviyo email, YouTube, search, Facebook groups", IOS.blue)}
-      {arrow}
-      {box("A free offer", "Free setup · free labor snapshot · free calculators", "#5856D6")}
-      {arrow}
-      {box("Free account", "A department head (DON, scheduler, dietary manager) builds and sends the week: our champion", IOS.orange)}
-      {arrow}
-      {box("Monday labor email (in the product)", "The executive director sees overtime and call-outs, and signs off", "#AF52DE")}
-      {arrow}
-      {box("Paid", "Flat price per facility", IOS.green)}
-    </Box>
-  );
-}
 
 /** Editing the written parts: plain text boxes, saved together. */
 function EditText({ meta, onSaved, onCancel }) {
@@ -142,7 +120,7 @@ export default function HqPlaybookRead({ reloadKey }) {
 
       <H>How we sell</H>
       <P>{meta.overview}</P>
-      <Flow />
+      <PlayAtAGlance />
       <P>{meta.connect}</P>
 
       <H sub="Department heads (the DON, staffing coordinator, dietary manager) are our champions: they build the schedule, use WiserShifts and ask for it. Executive directors and administrators sign off, and say yes fastest when their own department head is asking. Each buyer has its own page under Strategy, with the campaigns that reach them.">Who we sell to</H>
@@ -183,6 +161,9 @@ export default function HqPlaybookRead({ reloadKey }) {
           </Box>
         ))}
       </Box>
+
+      <H sub="Step by step for each campaign type: what happens, what it unlocks, and which script to use.">How each flow runs</H>
+      <PlaybookFlows />
 
       <H sub="What each channel is for, and the campaigns we run on it.">The channels</H>
       {(meta.channels || []).map((c) => {

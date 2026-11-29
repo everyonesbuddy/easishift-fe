@@ -99,8 +99,8 @@ const roleOf = (t) => (t.kind === "contact" && !t.firstName ? t.title || "" : ""
  */
 function fillKnown(text, k) {
   if (!text || !k?.spokeWithScheduler) return text;
-  let out = text.replace(/^\[Only use this if HQ shows[^\]]*\]\s*/m, "");
-  if (k.schedulerName) out = out.replace(/\[scheduler's name\]/g, k.schedulerName);
+  let out = text.replace(/^\[(?:Only use this if|Use this when) HQ shows[^\]]*\]\s*/m, "");
+  if (k.schedulerName) out = out.replace(/\[(?:scheduler's|Department head's) name\]/g, k.schedulerName);
   if (k.spokeOn) out = out.replace(/\[when\]/g, `on ${k.spokeOn}`);
   out = out.replace(/\[, and we're setting up next week together\]/g, k.setupBooked ? ", and we're setting up next week together" : "");
   return out;
@@ -114,7 +114,7 @@ function fillKnown(text, k) {
  */
 function pickVersion(versions, t) {
   const al = (x) => /assisted living/i.test(x.label || "");
-  const spoke = (x) => /spoken with their scheduler/i.test(x.label || "");
+  const spoke = (x) => /spoken with their scheduler|department head sent you/i.test(x.label || "");
   const fits = (x) => (t.known?.assisted ? true : !al(x)) && (t.known?.spokeWithScheduler || !spoke(x));
   const first = (test) => {
     const pref = versions.findIndex((x) => test(x) && (t.known?.assisted ? al(x) : true) && fits(x));
@@ -124,6 +124,11 @@ function pickVersion(versions, t) {
   if (/^Try again/.test(t.reason || "")) return first((x) => /voicemail/i.test(x.label || ""));
   if (t.known?.spokeWithScheduler) {
     const k = versions.findIndex(spoke);
+    if (k >= 0) return k;
+  }
+  // A department head we already have a name for: skip the front desk.
+  if (t.kind === "contact" && !t.email) {
+    const k = versions.findIndex((x) => /^\d+\. Department head: open/i.test(x.label || ""));
     if (k >= 0) return k;
   }
   if (!t.email) return Math.max(0, versions.findIndex(fits));

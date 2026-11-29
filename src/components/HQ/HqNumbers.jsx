@@ -7,7 +7,7 @@ import { errorText, n, num } from "./hqFormat";
 import { AUDIENCES } from "./usePlaybookPlays";
 
 const GROUP_COLORS = { In: IOS.blue, Moving: "#5856D6", Outreach: IOS.orange, Content: "#30B0C7", Out: IOS.red };
-const ROLE_NAMES = { scheduler: "Scheduler", don: "DON", executive_director: "Executive Director", administrator: "Administrator", regional: "Regional", owner: "Owner", other: "Other" };
+const ROLE_NAMES = { scheduler: "Scheduler", dept_head: "Department head", don: "DON", executive_director: "Executive Director", administrator: "Administrator", regional: "Regional", owner: "Owner", other: "Other" };
 const weekLabel = (key) => new Date(`${key}T12:00:00`).toLocaleDateString(undefined, { month: "short", day: "numeric" });
 
 function Spark({ values, color }) {

@@ -86,8 +86,8 @@ const GROUPS = [
     color: "#AF52DE",
     ink: "#8E3FC2", // the same color, dark enough for text
     items: [
-      { id: "schedulers", label: "To schedulers", Comp: SchedulersPage, title: "Campaigns to schedulers", sub: "Who schedulers are, what we say to them, and each campaign that reaches them: how it runs, its scripts, and this week's count." },
-      { id: "leadership", label: "To DONs, EDs & admins", Comp: LeadershipPage, title: "Campaigns to DONs, EDs and admins", sub: "Who the leaders are, what we say to them, and each campaign that reaches them: how it runs, its scripts, and this week's count." },
+      { id: "schedulers", label: "To department heads", Comp: SchedulersPage, title: "Campaigns to department heads (our champions)", sub: "The DONs, staffing coordinators and dietary managers who build the schedule and use WiserShifts. Who they are, what we say to them, and each campaign that reaches them: how it runs, its scripts, and this week's count." },
+      { id: "leadership", label: "To EDs, admins & owners", Comp: LeadershipPage, title: "Campaigns to executive directors, administrators and owners", sub: "The people who sign off. Reached through their department heads; cold, we ask to be passed to the person who builds the schedule. What we say to them, each campaign, its scripts, and this week's count." },
       { id: "partners", label: "Referral partners", Comp: HqPartners, title: "Referral partners", sub: "Anyone who introduces clients (customers, consultants, coaches, payroll firms…): their codes and signup links, who signed up with each code, months paid, fees due, and the scripts." },
       { id: "calendar", label: "Content calendar", Comp: CalendarPage, title: "Content calendar", sub: "Every post, video, email and template that campaigns use: ideas, drafts, what's scheduled and what's out." },
       { id: "scoreboard", label: "Campaign scoreboard", Comp: ScoreboardPage, title: "Campaign scoreboard", sub: "Each campaign's weekly target against the last four weeks, every campaign, and the week's schedule." },

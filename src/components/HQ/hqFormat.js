@@ -16,6 +16,7 @@ export const ROLE_LABELS = {
   regional: "Regional / C-suite",
   owner: "Owner",
   scheduler: "Scheduler",
+  dept_head: "Department head",
   other: "Other",
 };
 export const ROLE_SHORT = {
@@ -25,6 +26,7 @@ export const ROLE_SHORT = {
   regional: "Regional",
   owner: "Owner",
   scheduler: "Scheduler",
+  dept_head: "Dept head",
   other: "Other",
 };
 export const ROLE_COLORS = {
@@ -34,6 +36,7 @@ export const ROLE_COLORS = {
   regional: "#FF2D55",
   owner: "#A2845E",
   scheduler: "#34C759",
+  dept_head: "#FF9500",
   other: "#8E8E93",
 };
 

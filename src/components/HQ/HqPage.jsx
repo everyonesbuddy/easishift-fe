@@ -77,7 +77,7 @@ const GROUPS = [
       { id: "facilities", label: "Groups", Comp: HqFacilities, title: "Groups and their facilities", sub: "Groups at the top (owners and operators, or one building on its own), their facilities under them, and people at either level. Open one to call it, log it and see its history." },
       { id: "people", label: "Contacts (leads)", Comp: HqPeople, title: "Contacts: our leads", sub: "The people at those buildings who decide or schedule, executives first." },
       { id: "facebook", label: "Facebook groups & people", Comp: HqFacebook, title: "Facebook groups and people", sub: "The groups where our buyers talk, and the people we've met there. Everything here also shows up in This week." },
-      { id: "government", label: "Government bids", Comp: HqGovernment, title: "Government bids", sub: "The places we check by hand for bids (Euna, the Georgia registry, Sourcewell, city pages), federal listings from SAM.gov every morning, and where we stand on each. Checks due and deadlines also show in This week." },
+      { id: "government", label: "Government bids", Comp: HqGovernment, title: "Government bids", sub: "Every contract listing we find, from any source (Euna, the Georgia registry, Sourcewell, a city's website, SAM.gov every morning), and where we stand on each. Deadlines also show in This week." },
     ],
   },
   {

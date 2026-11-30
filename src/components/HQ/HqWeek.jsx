@@ -1063,29 +1063,67 @@ export default function HqWeek({ reloadKey, onChanged, audiences = null }) {
           ))}
         </Box>
       )}
-      {/* Groups of facilities with a paying building: the conversation about their other buildings */}
+      {/* Step 4, the groups: a facility pays, or department heads are in at two of its facilities */}
       {!audiences && groups.length > 0 && (
         <Box sx={{ bgcolor: IOS.surface, border: `1px solid ${IOS.hairline}`, borderRadius: IOS.radius.card, p: { xs: 2, md: 2.5 } }}>
-          <Typography sx={{ fontWeight: 700, fontSize: 15.5 }}>Groups</Typography>
-          <Typography sx={{ fontSize: 13, color: IOS.secondary, mb: 0.75 }}>A building in the group pays, so talk to the group about the rest. Open one to log it and set the next step.</Typography>
-          {groups.map((t) => (
-            <Box key={`${t.refId}:${t.kind}`} sx={{ display: "flex", gap: 1, alignItems: "center", width: "100%" }}>
-            <ButtonBase
-              onClick={() => setOpenFacility(t.refId)}
-              sx={{ display: "flex", gap: 1, alignItems: "baseline", flexWrap: "wrap", justifyContent: "flex-start", textAlign: "left", py: 0.5, flex: 1, minWidth: 0 }}
-            >
-              <Box component="span" sx={{ fontSize: 12.5, fontWeight: 700, color: STAGE.group.color, whiteSpace: "nowrap" }}>{STAGE.group.label} ·</Box>
-              <Box component="span" sx={{ fontSize: 12.5, fontWeight: 700, color: t.kind === "late" ? IOS.redText : t.kind === "due" ? IOS.orangeText : "#FF2D55", whiteSpace: "nowrap" }}>
-                {t.kind === "plan" ? t.title : `${t.title} · ${new Date(t.at).toLocaleDateString(undefined, { weekday: "short", month: "short", day: "numeric" })}`}
-              </Box>
-              <Box component="span" sx={{ fontSize: 14, fontWeight: 600 }}>{t.name}</Box>
-              <Box component="span" sx={{ fontSize: 13, color: IOS.secondary }}>{t.detail}</Box>
-            </ButtonBase>
-            <Button size="small" startIcon={<FiFileText size={13} />} onClick={() => setGroupScript(t)} sx={{ whiteSpace: "nowrap", flexShrink: 0 }}>
-              See the script
-            </Button>
-            </Box>
-          ))}
+          <Box sx={{ display: "flex", alignItems: "baseline", gap: 1, flexWrap: "wrap" }}>
+            <Typography sx={{ fontWeight: 700, fontSize: 15.5 }}>Groups to talk to</Typography>
+            <Typography sx={{ fontSize: 12.5, fontWeight: 700, color: STAGE.group.color }}>{STAGE.group.label}</Typography>
+          </Box>
+          <Typography sx={{ fontSize: 13, color: IOS.secondary, mb: 1 }}>Facilities in these groups are already in, so it's time to talk to the group about the rest. Log the call on the group, with a next step.</Typography>
+          <Box sx={{ display: "grid", gap: 1 }}>
+            {groups.map((t) => {
+              const due = t.kind === "plan" ? null : `${t.kind === "late" ? "Overdue" : "Due"} ${new Date(t.at).toLocaleDateString(undefined, { weekday: "short", month: "short", day: "numeric" })}`;
+              return (
+                <Box key={`${t.refId}:${t.kind}`} sx={{ border: `1px solid ${IOS.hairline}`, borderRadius: IOS.radius.cell, p: 1.5, display: "grid", gap: 0.75 }}>
+                  <Box sx={{ display: "flex", gap: 1, alignItems: "baseline", flexWrap: "wrap" }}>
+                    <ButtonBase onClick={() => setOpenFacility(t.refId)} sx={{ fontSize: 15, fontWeight: 700, textAlign: "left" }}>
+                      {t.name}
+                    </ButtonBase>
+                    {due && <Typography sx={{ fontSize: 12.5, fontWeight: 700, color: t.kind === "late" ? IOS.redText : IOS.orangeText }}>{due}</Typography>}
+                    <Typography sx={{ fontSize: 12.5, color: IOS.secondary }}>
+                      {t.others} other {t.others === 1 ? "facility" : "facilities"} to reach
+                    </Typography>
+                  </Box>
+                  <Box sx={{ display: "flex", gap: 0.75, flexWrap: "wrap" }}>
+                    {(t.inFacilities || []).map((f) => (
+                      <Box key={f.id} component="span" sx={{ fontSize: 12.5, px: 1, py: 0.25, borderRadius: IOS.radius.round, bgcolor: f.how === "Paying" ? "rgba(52,199,89,0.12)" : IOS.fill, color: IOS.ink }}>
+                        {f.name} · {f.how}
+                      </Box>
+                    ))}
+                  </Box>
+                  <Typography sx={{ fontSize: 13.5 }}>
+                    {t.person ? (
+                      <>
+                        Talk to <b>{t.person}</b>
+                      </>
+                    ) : (
+                      <>No one at the group level yet: find who runs operations, and add them on the group.</>
+                    )}
+                    {t.nextStep ? <Box component="span" sx={{ color: IOS.secondary }}> · Next: {t.nextStep}</Box> : null}
+                  </Typography>
+                  <Box sx={{ display: "flex", gap: 1, flexWrap: "wrap" }}>
+                    {t.phone && (
+                      <Button size="small" variant="contained" disableElevation href={`tel:${t.phone}`} startIcon={<FiPhone size={13} />} sx={{ textTransform: "none", borderRadius: IOS.radius.round }}>
+                        Call {t.phone}
+                      </Button>
+                    )}
+                    {t.email && (
+                      <Button size="small" href={`mailto:${t.email}`} sx={{ textTransform: "none" }}>
+                        Email
+                      </Button>
+                    )}
+                    <Button size="small" startIcon={<FiFileText size={13} />} onClick={() => setGroupScript(t)} sx={{ textTransform: "none" }}>
+                      See the script
+                    </Button>
+                    <Button size="small" onClick={() => setOpenFacility(t.refId)} sx={{ textTransform: "none" }}>
+                      {t.person ? "Open the group to log it" : "Open the group"}
+                    </Button>
+                  </Box>
+                </Box>
+              );
+            })}
+          </Box>
         </Box>
       )}
       {groupScript && (

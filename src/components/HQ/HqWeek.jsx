@@ -132,6 +132,11 @@ function pickVersion(versions, t) {
     const k = versions.findIndex(spoke);
     if (k >= 0) return k;
   }
+  // Growing inside a group: the front desk, or the department head when we have their name.
+  if (t.stage === "next") {
+    const k = versions.findIndex((x) => (t.firstName ? /Department head/i : /Front desk/i).test(x.label || ""));
+    if (k >= 0) return k;
+  }
   // Step 4, the group: the script for what got us here (a facility pays, or department heads are in).
   if (t.stage === "group") {
     const want = /^Group ·/i;
@@ -420,7 +425,8 @@ const STAGE = {
   front_desk: { label: "Step 1: front desk", color: IOS.secondary },
   department_head: { label: "Step 2: department head", color: "#34C759" },
   executive: { label: "Step 3: executive director", color: "#AF52DE" },
-  group: { label: "Step 4: the group", color: "#FF2D55" },
+  group: { label: "Grow: talk to the group", color: "#FF2D55" },
+  next: { label: "Grow: the next facility", color: "#FF9500" },
 };
 
 /**
@@ -694,7 +700,7 @@ function PlayWeek({ p, data, view, busyId, onTick, onRemove, onOpenFacility, onO
       return n;
     });
   const unit = p.weeklyTarget < 1 ? (p.targetUnit || "").replace(/s$/, "") : p.targetUnit;
-  const rows = (list) => list.map((t) => <TodoRow key={t._id} t={t} channel={p.channel} busy={busyId === t._id} onTick={onTick} onRemove={onRemove} onOpenFacility={onOpenFacility} onOpenItem={onOpenItem} script={script} scripts={p.channel === "email" || p.channel === "calls" ? p.scripts : []} sender={sender} onOutcome={onOutcome} onReload={onReload} />);
+  const rows = (list) => list.map((t) => <TodoRow key={t._id} t={t} channel={p.channel} busy={busyId === t._id} onTick={onTick} onRemove={onRemove} onOpenFacility={onOpenFacility} onOpenItem={onOpenItem} script={script} scripts={p.channel === "email" || p.channel === "calls" ? (p.scripts || []).filter((x) => !/^(Group|Next facility) ·/.test(x.label || "")) : []} sender={sender} onOutcome={onOutcome} onReload={onReload} />);
 
   // Today view: today's, plus anything left from earlier days; whole week: every day.
   const days = byDay ? [0, 1, 2, 3, 4, 5, 6].map((d) => [d, p.todos.filter((t) => (t.day ?? data.today) === d)]).filter(([, l]) => l.length) : [];
@@ -880,6 +886,158 @@ function Tasks({ tasks, today, busyId, onTick, onRemove, onAdd }) {
  * Ticking logs it or marks it published; the bars only move forward as you
  * go. `audiences` limits it to one buyer's plays.
  */
+/** A big divider on This week: the first facility, then growing inside a group. */
+function PartHead({ n, title, note }) {
+  return (
+    <Box sx={{ mt: n === 1 ? 0 : 2 }}>
+      <Box sx={{ display: "flex", alignItems: "baseline", gap: 1 }}>
+        {n ? <Typography sx={{ fontSize: 13, fontWeight: 800, color: IOS.blue, ...num }}>{n}</Typography> : null}
+        <Typography sx={{ fontSize: 21, fontWeight: 800, letterSpacing: "-0.01em" }}>{title}</Typography>
+      </Box>
+      {note && <Typography sx={{ fontSize: 13.5, color: IOS.secondary, mt: 0.25, maxWidth: 760 }}>{note}</Typography>}
+    </Box>
+  );
+}
+
+const day = (d) => new Date(d).toLocaleDateString(undefined, { weekday: "short", month: "short", day: "numeric" });
+const STEP_COLOR = { called: IOS.blue, department_head: IOS.greenText, trial: IOS.greenText, new: IOS.secondary };
+
+/** One of a group's plays: a number, a name, a line on what to do, then the work. */
+function GrowPlay({ n, title, note, done, children }) {
+  return (
+    <Box sx={{ display: "grid", gridTemplateColumns: "26px 1fr", gap: 1, py: 1.25, borderTop: `1px solid ${IOS.hairline}` }}>
+      <Box sx={{ width: 22, height: 22, borderRadius: "50%", display: "grid", placeItems: "center", fontSize: 12, fontWeight: 800, bgcolor: done ? "rgba(52,199,89,0.15)" : IOS.fill, color: done ? IOS.greenText : IOS.ink }}>{done ? <FiCheck size={12} /> : n}</Box>
+      <Box sx={{ minWidth: 0 }}>
+        <Typography sx={{ fontSize: 14.5, fontWeight: 700 }}>{title}</Typography>
+        {note && <Typography sx={{ fontSize: 13, color: IOS.secondary, mb: 0.75 }}>{note}</Typography>}
+        {children}
+      </Box>
+    </Box>
+  );
+}
+
+/**
+ * A group we're already in (a facility pays, or department heads are in at
+ * two): find its other facilities, call each one leading with the one
+ * that's in, and talk to the group about the rest.
+ */
+function GrowGroup({ g, onOpenFacility, onScript }) {
+  const lead = g.proofNames?.[0] || "the facility that's in";
+  const talkDue = g.kind === "plan" ? null : `${g.kind === "late" ? "Overdue" : g.kind === "due" ? "Due" : "Next"} ${day(g.at)}`;
+  const findNote = g.find?.countUnknown
+    ? `We don't know how many facilities ${g.name} has. Look it up (their website, Google, the state's licensing list), then add each one on the group with its front-desk number.`
+    : g.find?.placeholders?.length
+      ? `${g.find.placeholders.length} of their ${g.total} facilities ${g.find.placeholders.length === 1 ? "has" : "have"} no name yet. Look them up and rename each, with its front-desk number.`
+      : null;
+  return (
+    <Box sx={{ bgcolor: IOS.surface, border: `1px solid ${IOS.hairline}`, borderRadius: IOS.radius.card, p: { xs: 2, md: 2.5 } }}>
+      <Box sx={{ display: "flex", alignItems: "baseline", gap: 1, flexWrap: "wrap", mb: 0.5 }}>
+        <ButtonBase onClick={() => onOpenFacility(g.refId)} sx={{ fontSize: 17, fontWeight: 800, textAlign: "left" }}>
+          {g.name}
+        </ButtonBase>
+        <Typography sx={{ fontSize: 13, color: IOS.secondary, ...num }}>
+          {g.find?.countUnknown ? `${g.inFacilities.length} in · how many in all?` : `${g.inFacilities.length} of ${g.total} facilities in`}
+        </Typography>
+      </Box>
+      <Box sx={{ display: "flex", gap: 0.75, flexWrap: "wrap", mb: 1 }}>
+        {(g.inFacilities || []).map((f) => (
+          <ButtonBase key={f.id} onClick={() => onOpenFacility(f.id)} sx={{ fontSize: 12.5, px: 1, py: 0.25, borderRadius: IOS.radius.round, bgcolor: f.how === "Paying" ? "rgba(52,199,89,0.14)" : IOS.fill }}>
+            {f.name} · {f.how}
+          </ButtonBase>
+        ))}
+      </Box>
+
+      <GrowPlay n={1} title="Find their other facilities" note={findNote || `All ${g.total} are in HQ.`} done={!findNote}>
+        {findNote && (
+          <Box sx={{ display: "flex", gap: 1, flexWrap: "wrap", alignItems: "center" }}>
+            {(g.find?.placeholders || []).map((f) => (
+              <ButtonBase key={f.id} onClick={() => onOpenFacility(f.id)} sx={{ fontSize: 12.5, px: 1, py: 0.25, borderRadius: IOS.radius.round, border: `1px dashed ${IOS.tertiary}`, color: IOS.secondary }}>
+                {f.name.replace(/^.* · /, "")}: rename
+              </ButtonBase>
+            ))}
+            {g.website && (
+              <Button size="small" href={/^https?:/i.test(g.website) ? g.website : `https://${g.website}`} target="_blank" rel="noreferrer" startIcon={<FiExternalLink size={13} />} sx={{ textTransform: "none" }}>
+                Their website
+              </Button>
+            )}
+            <Button size="small" startIcon={<FiPlus size={13} />} onClick={() => onOpenFacility(g.refId)} sx={{ textTransform: "none" }}>
+              Add a facility to {g.name}
+            </Button>
+          </Box>
+        )}
+      </GrowPlay>
+
+      <GrowPlay
+        n={2}
+        title="Call each facility, leading with the one that's in"
+        note={g.reach?.length ? `Ask for the department head who builds the schedule, and mention ${lead}. Log each call on the facility.` : "Once their facilities are in HQ, each one shows up here to call."}
+      >
+        <Box sx={{ display: "grid", gap: 0.5 }}>
+          {(g.reach || []).map((r) => {
+            const who = r.contact ? [r.contact.name, r.contact.title].filter(Boolean).join(", ") : "Front desk: ask for the DON or whoever builds the schedule";
+            const t = { stage: "next", kind: "contact", title: r.contact?.name || `the front desk at ${r.name}`, detail: `${r.name} · ${g.name}`, phone: r.phone, firstName: r.contact?.firstName || "", email: "" };
+            return (
+              <Box key={r.id} sx={{ display: "flex", gap: 1, alignItems: "center", flexWrap: "wrap", py: 0.5 }}>
+                <Box sx={{ flex: "1 1 260px", minWidth: 0 }}>
+                  <ButtonBase onClick={() => onOpenFacility(r.id)} sx={{ fontSize: 14, fontWeight: 650, textAlign: "left" }}>
+                    {r.name}
+                  </ButtonBase>
+                  <Box component="span" sx={{ fontSize: 12.5, fontWeight: 600, color: STEP_COLOR[r.step?.key] || IOS.secondary, ml: 1 }}>{r.step?.label}</Box>
+                  <Typography sx={{ fontSize: 12.5, color: IOS.secondary }}>{who}</Typography>
+                </Box>
+                {r.phone ? (
+                  <Button size="small" variant="outlined" href={`tel:${r.phone}`} startIcon={<FiPhone size={13} />} sx={{ textTransform: "none", borderRadius: IOS.radius.round }}>
+                    {r.phone}
+                  </Button>
+                ) : (
+                  <Button size="small" onClick={() => onOpenFacility(r.id)} sx={{ textTransform: "none", color: IOS.orangeText }}>
+                    No number: find it
+                  </Button>
+                )}
+                <Button size="small" startIcon={<FiFileText size={13} />} onClick={() => onScript({ t, match: /^Next facility ·/, proofNames: g.proofNames })} sx={{ textTransform: "none" }}>
+                  Script
+                </Button>
+                <Button size="small" onClick={() => onOpenFacility(r.id)} sx={{ textTransform: "none" }}>
+                  Log it
+                </Button>
+              </Box>
+            );
+          })}
+        </Box>
+      </GrowPlay>
+
+      <GrowPlay n={3} title={g.person ? `Talk to the group: ${g.person}` : "Talk to the group"} note={g.person ? `About the rest of ${g.name}'s facilities, with ${lead} as the proof. Log it on the group with a next step.` : `No one at the group level yet: find who runs operations (a regional or operations manager) and add them on the group.`}>
+        <Box sx={{ display: "flex", gap: 1, flexWrap: "wrap", alignItems: "center" }}>
+          {talkDue && <Typography sx={{ fontSize: 12.5, fontWeight: 700, color: g.kind === "late" ? IOS.redText : g.kind === "due" ? IOS.orangeText : IOS.secondary }}>{talkDue}{g.nextStep ? `: ${g.nextStep}` : ""}</Typography>}
+          {g.phone && (
+            <Button size="small" variant="outlined" href={`tel:${g.phone}`} startIcon={<FiPhone size={13} />} sx={{ textTransform: "none", borderRadius: IOS.radius.round }}>
+              {g.phone}
+            </Button>
+          )}
+          {g.email && (
+            <Button size="small" href={`mailto:${g.email}`} startIcon={<FiMail size={13} />} sx={{ textTransform: "none" }}>
+              Email
+            </Button>
+          )}
+          {g.person && (
+            <Button
+              size="small"
+              startIcon={<FiFileText size={13} />}
+              onClick={() => onScript({ t: { ...g, stage: "group", kind: "contact", title: g.person, detail: `${g.name} · ${g.proof}`, email: "" }, match: /^Group ·/, proofNames: g.proofNames })}
+              sx={{ textTransform: "none" }}
+            >
+              Script
+            </Button>
+          )}
+          <Button size="small" onClick={() => onOpenFacility(g.refId)} sx={{ textTransform: "none" }}>
+            {g.person ? "Log it" : "Open the group"}
+          </Button>
+        </Box>
+      </GrowPlay>
+    </Box>
+  );
+}
+
 export default function HqWeek({ reloadKey, onChanged, audiences = null }) {
   const [data, setData] = useState(null);
   const [gov, setGov] = useState([]); // government deadlines (only the week load sends them)
@@ -1063,76 +1221,13 @@ export default function HqWeek({ reloadKey, onChanged, audiences = null }) {
           ))}
         </Box>
       )}
-      {/* Step 4, the groups: a facility pays, or department heads are in at two of its facilities */}
-      {!audiences && groups.length > 0 && (
-        <Box sx={{ bgcolor: IOS.surface, border: `1px solid ${IOS.hairline}`, borderRadius: IOS.radius.card, p: { xs: 2, md: 2.5 } }}>
-          <Box sx={{ display: "flex", alignItems: "baseline", gap: 1, flexWrap: "wrap" }}>
-            <Typography sx={{ fontWeight: 700, fontSize: 15.5 }}>Groups to talk to</Typography>
-            <Typography sx={{ fontSize: 12.5, fontWeight: 700, color: STAGE.group.color }}>{STAGE.group.label}</Typography>
-          </Box>
-          <Typography sx={{ fontSize: 13, color: IOS.secondary, mb: 1 }}>Facilities in these groups are already in, so it's time to talk to the group about the rest. Log the call on the group, with a next step.</Typography>
-          <Box sx={{ display: "grid", gap: 1 }}>
-            {groups.map((t) => {
-              const due = t.kind === "plan" ? null : `${t.kind === "late" ? "Overdue" : "Due"} ${new Date(t.at).toLocaleDateString(undefined, { weekday: "short", month: "short", day: "numeric" })}`;
-              return (
-                <Box key={`${t.refId}:${t.kind}`} sx={{ border: `1px solid ${IOS.hairline}`, borderRadius: IOS.radius.cell, p: 1.5, display: "grid", gap: 0.75 }}>
-                  <Box sx={{ display: "flex", gap: 1, alignItems: "baseline", flexWrap: "wrap" }}>
-                    <ButtonBase onClick={() => setOpenFacility(t.refId)} sx={{ fontSize: 15, fontWeight: 700, textAlign: "left" }}>
-                      {t.name}
-                    </ButtonBase>
-                    {due && <Typography sx={{ fontSize: 12.5, fontWeight: 700, color: t.kind === "late" ? IOS.redText : IOS.orangeText }}>{due}</Typography>}
-                    <Typography sx={{ fontSize: 12.5, color: IOS.secondary }}>
-                      {t.others} other {t.others === 1 ? "facility" : "facilities"} to reach
-                    </Typography>
-                  </Box>
-                  <Box sx={{ display: "flex", gap: 0.75, flexWrap: "wrap" }}>
-                    {(t.inFacilities || []).map((f) => (
-                      <Box key={f.id} component="span" sx={{ fontSize: 12.5, px: 1, py: 0.25, borderRadius: IOS.radius.round, bgcolor: f.how === "Paying" ? "rgba(52,199,89,0.12)" : IOS.fill, color: IOS.ink }}>
-                        {f.name} · {f.how}
-                      </Box>
-                    ))}
-                  </Box>
-                  <Typography sx={{ fontSize: 13.5 }}>
-                    {t.person ? (
-                      <>
-                        Talk to <b>{t.person}</b>
-                      </>
-                    ) : (
-                      <>No one at the group level yet: find who runs operations, and add them on the group.</>
-                    )}
-                    {t.nextStep ? <Box component="span" sx={{ color: IOS.secondary }}> · Next: {t.nextStep}</Box> : null}
-                  </Typography>
-                  <Box sx={{ display: "flex", gap: 1, flexWrap: "wrap" }}>
-                    {t.phone && (
-                      <Button size="small" variant="contained" disableElevation href={`tel:${t.phone}`} startIcon={<FiPhone size={13} />} sx={{ textTransform: "none", borderRadius: IOS.radius.round }}>
-                        Call {t.phone}
-                      </Button>
-                    )}
-                    {t.email && (
-                      <Button size="small" href={`mailto:${t.email}`} sx={{ textTransform: "none" }}>
-                        Email
-                      </Button>
-                    )}
-                    <Button size="small" startIcon={<FiFileText size={13} />} onClick={() => setGroupScript(t)} sx={{ textTransform: "none" }}>
-                      See the script
-                    </Button>
-                    <Button size="small" onClick={() => setOpenFacility(t.refId)} sx={{ textTransform: "none" }}>
-                      {t.person ? "Open the group to log it" : "Open the group"}
-                    </Button>
-                  </Box>
-                </Box>
-              );
-            })}
-          </Box>
-        </Box>
-      )}
       {groupScript && (
         <EmailPreview
-          t={{ ...groupScript, stage: "group", kind: "contact", title: groupScript.person || `whoever runs operations at ${groupScript.name}`, detail: `${groupScript.name} · ${groupScript.proof}`, email: "", firstName: groupScript.firstName }}
+          t={groupScript.t}
           scripts={(data.plays.find((p) => p.seedKey === "calls-front-desk") || { scripts: [] }).scripts
-            .filter((x) => /^Group ·/.test(x.label || ""))
+            .filter((x) => groupScript.match.test(x.label || ""))
             .map((x) => {
-              // [Facility] is the facility that got us here (the first, then the second), not the group.
+              // [Facility] is the facility that got us in (the first, then the second), not the group.
               const names = groupScript.proofNames || [];
               const fill = (text) => {
                 let n = 0;
@@ -1144,46 +1239,7 @@ export default function HqWeek({ reloadKey, onChanged, audiences = null }) {
           onClose={() => setGroupScript(null)}
         />
       )}
-      {/* Companies that serve many buildings: next steps due, and the ones without one */}
-      {!audiences && companies.length > 0 && (
-        <Box sx={{ bgcolor: IOS.surface, border: `1px solid ${IOS.hairline}`, borderRadius: IOS.radius.card, p: { xs: 2, md: 2.5 } }}>
-          <Typography sx={{ fontWeight: 700, fontSize: 15.5 }}>Companies</Typography>
-          <Typography sx={{ fontSize: 13, color: IOS.secondary, mb: 0.75 }}>Contract dining and housekeeping firms and multi-building operators. Open one to log what happened and set the next step.</Typography>
-          {companies.map((t) => (
-            <ButtonBase
-              key={`${t.refId}:${t.kind}`}
-              onClick={() => setOpenFacility(t.refId)}
-              sx={{ display: "flex", gap: 1, alignItems: "baseline", flexWrap: "wrap", justifyContent: "flex-start", textAlign: "left", py: 0.5, width: "100%" }}
-            >
-              <Box component="span" sx={{ fontSize: 12.5, fontWeight: 700, color: t.kind === "late" ? IOS.redText : t.kind === "due" ? IOS.orangeText : IOS.secondary, whiteSpace: "nowrap" }}>
-                {t.kind === "plan" ? t.title : `${t.title} · ${new Date(t.at).toLocaleDateString(undefined, { weekday: "short", month: "short", day: "numeric" })}`}
-              </Box>
-              <Box component="span" sx={{ fontSize: 14, fontWeight: 600 }}>{t.name}</Box>
-              <Box component="span" sx={{ fontSize: 13, color: IOS.secondary }}>{t.detail}</Box>
-            </ButtonBase>
-          ))}
-        </Box>
-      )}
-      {/* Government: deadlines on bids we're after, and the places to check by hand */}
-      {!audiences && gov.length > 0 && (
-        <Box sx={{ bgcolor: IOS.surface, border: `1px solid ${IOS.hairline}`, borderRadius: IOS.radius.card, p: { xs: 2, md: 2.5 } }}>
-          <Typography sx={{ fontWeight: 700, fontSize: 15.5, mb: 0.75 }}>Government contracts</Typography>
-          {gov.map((t) => {
-            const place = t.kind === "portal" || t.kind === "register";
-            return (
-              <ButtonBase
-                key={`${t.refId}:${t.kind}`}
-                onClick={() => navigate(place ? `/hq/government?portal=${t.refId}` : `/hq/government?listing=${t.refId}`)}
-                sx={{ display: "flex", gap: 1, alignItems: "baseline", flexWrap: "wrap", justifyContent: "flex-start", textAlign: "left", py: 0.5, width: "100%" }}
-              >
-                <Box component="span" sx={{ fontSize: 12.5, fontWeight: 700, color: place ? IOS.blue : t.kind === "overdue" ? IOS.secondary : t.kind === "due" ? IOS.redText : IOS.orangeText, whiteSpace: "nowrap" }}>{t.title}</Box>
-                <Box component="span" sx={{ fontSize: 14, fontWeight: 600 }}>{t.listing}</Box>
-                <Box component="span" sx={{ fontSize: 13, color: IOS.secondary }}>{t.detail}</Box>
-              </ButtonBase>
-            );
-          })}
-        </Box>
-      )}
+      {!audiences && <PartHead n={1} title="Land the first facility" note="The standard play, every week: get a department head in at a new facility. Calls by step (front desk, department head, executive director), the recap after each call, Facebook, and content." />}
       {/* The week at a glance */}
       <Box sx={{ bgcolor: IOS.surface, border: `1px solid ${IOS.hairline}`, borderRadius: IOS.radius.card, p: { xs: 2, md: 2.5 } }}>
         <Box sx={{ display: "flex", alignItems: "flex-start", gap: 2, flexWrap: "wrap" }}>
@@ -1249,6 +1305,58 @@ export default function HqWeek({ reloadKey, onChanged, audiences = null }) {
 
       {!plays.length && <Empty>No running campaigns with a weekly target for this buyer.</Empty>}
 
+      {!audiences && (
+        <>
+          <PartHead n={2} title="Grow inside a group" note="We have one of their facilities; now get the rest. For each group: find their other facilities, call each one leading with the facility that's in, and talk to the group." />
+          {groups.length ? (
+            groups.map((g) => <GrowGroup key={g.refId} g={g} onOpenFacility={setOpenFacility} onScript={setGroupScript} />)
+          ) : (
+            <Empty>No groups to grow yet. A group shows up here once one of its facilities pays, or department heads are in at two of them.</Empty>
+          )}
+        </>
+      )}
+
+      {!audiences && <PartHead title="Also this week" />}
+      {/* Companies that serve many buildings: next steps due, and the ones without one */}
+      {!audiences && companies.length > 0 && (
+        <Box sx={{ bgcolor: IOS.surface, border: `1px solid ${IOS.hairline}`, borderRadius: IOS.radius.card, p: { xs: 2, md: 2.5 } }}>
+          <Typography sx={{ fontWeight: 700, fontSize: 15.5 }}>Companies</Typography>
+          <Typography sx={{ fontSize: 13, color: IOS.secondary, mb: 0.75 }}>Contract dining and housekeeping firms and multi-building operators. Open one to log what happened and set the next step.</Typography>
+          {companies.map((t) => (
+            <ButtonBase
+              key={`${t.refId}:${t.kind}`}
+              onClick={() => setOpenFacility(t.refId)}
+              sx={{ display: "flex", gap: 1, alignItems: "baseline", flexWrap: "wrap", justifyContent: "flex-start", textAlign: "left", py: 0.5, width: "100%" }}
+            >
+              <Box component="span" sx={{ fontSize: 12.5, fontWeight: 700, color: t.kind === "late" ? IOS.redText : t.kind === "due" ? IOS.orangeText : IOS.secondary, whiteSpace: "nowrap" }}>
+                {t.kind === "plan" ? t.title : `${t.title} · ${new Date(t.at).toLocaleDateString(undefined, { weekday: "short", month: "short", day: "numeric" })}`}
+              </Box>
+              <Box component="span" sx={{ fontSize: 14, fontWeight: 600 }}>{t.name}</Box>
+              <Box component="span" sx={{ fontSize: 13, color: IOS.secondary }}>{t.detail}</Box>
+            </ButtonBase>
+          ))}
+        </Box>
+      )}
+      {/* Government: deadlines on bids we're after, and the places to check by hand */}
+      {!audiences && gov.length > 0 && (
+        <Box sx={{ bgcolor: IOS.surface, border: `1px solid ${IOS.hairline}`, borderRadius: IOS.radius.card, p: { xs: 2, md: 2.5 } }}>
+          <Typography sx={{ fontWeight: 700, fontSize: 15.5, mb: 0.75 }}>Government contracts</Typography>
+          {gov.map((t) => {
+            const place = t.kind === "portal" || t.kind === "register";
+            return (
+              <ButtonBase
+                key={`${t.refId}:${t.kind}`}
+                onClick={() => navigate(place ? `/hq/government?portal=${t.refId}` : `/hq/government?listing=${t.refId}`)}
+                sx={{ display: "flex", gap: 1, alignItems: "baseline", flexWrap: "wrap", justifyContent: "flex-start", textAlign: "left", py: 0.5, width: "100%" }}
+              >
+                <Box component="span" sx={{ fontSize: 12.5, fontWeight: 700, color: place ? IOS.blue : t.kind === "overdue" ? IOS.secondary : t.kind === "due" ? IOS.redText : IOS.orangeText, whiteSpace: "nowrap" }}>{t.title}</Box>
+                <Box component="span" sx={{ fontSize: 14, fontWeight: 600 }}>{t.listing}</Box>
+                <Box component="span" sx={{ fontSize: 13, color: IOS.secondary }}>{t.detail}</Box>
+              </ButtonBase>
+            );
+          })}
+        </Box>
+      )}
       {!audiences && <Tasks tasks={data.tasks} today={data.today} busyId={busyId} onTick={tick} onRemove={remove} onAdd={addTask} />}
 
       <FacilityDrawer id={openFacility} onClose={() => setOpenFacility(null)} onChanged={onChanged} />

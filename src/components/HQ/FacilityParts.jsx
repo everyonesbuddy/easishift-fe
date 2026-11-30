@@ -1,7 +1,7 @@
 // Editable pieces of the facility panel: the facility's details, a person, and a history entry.
 import { useEffect, useState } from "react";
-import { Autocomplete, Box, Button, IconButton, MenuItem, TextField, Typography } from "@mui/material";
-import { FiEdit2, FiLinkedin, FiMail, FiPhone, FiTrash2 } from "react-icons/fi";
+import { Autocomplete, Box, Button, IconButton, MenuItem, TextField, Tooltip, Typography } from "@mui/material";
+import { FiEdit2, FiEyeOff, FiLinkedin, FiMail, FiPhone, FiTrash2 } from "react-icons/fi";
 import { toast } from "react-toastify";
 import api from "./hqApi";
 import { IOS } from "../../theme/ios";
@@ -151,6 +151,16 @@ export function PersonRow({ c, editable = true, onChanged }) {
       toast.error(errorText(err, "Couldn't remove"));
     }
   };
+  // A test person (not a real lead): off every list.
+  const markTest = async (test) => {
+    try {
+      await api.patch(`/hq/contacts/${c._id}`, { test });
+      toast.success(test ? `${c.name || c.email} marked as a test. Off every list.` : `${c.name || c.email} is back on the lists.`);
+      onChanged?.();
+    } catch (err) {
+      toast.error(errorText(err, "Couldn't save"));
+    }
+  };
   const set = (k) => (e) => setP({ ...p, [k]: e.target.value });
 
   if (edit) {
@@ -182,6 +192,7 @@ export function PersonRow({ c, editable = true, onChanged }) {
           <Typography sx={{ fontWeight: 700, fontSize: 14.5 }}>{c.name || c.email}</Typography>
           <RolePill role={c.role} />
           {c.facilityName && c.facilityName !== c.name && <Typography sx={{ fontSize: 12, color: IOS.secondary }}>{c.facilityName}</Typography>}
+          {c.test && <Typography sx={{ fontSize: 12, fontWeight: 700, color: IOS.purple }}>Test: hidden</Typography>}
         </Box>
         {c.title && <Typography sx={{ fontSize: 13, color: IOS.secondary }}>{c.title}</Typography>}
         <Box sx={{ display: "flex", gap: 1.5, alignItems: "center", flexWrap: "wrap", mt: 0.25 }}>
@@ -213,6 +224,11 @@ export function PersonRow({ c, editable = true, onChanged }) {
           <IconButton size="small" aria-label="Edit" onClick={start} sx={{ color: IOS.tertiary }}>
             <FiEdit2 size={14} />
           </IconButton>
+          <Tooltip title={c.test ? "Not a test: put them back on the lists" : "This is a test: hide them from every list"}>
+            <IconButton size="small" aria-label={c.test ? "Not a test" : "Mark as a test"} onClick={() => markTest(!c.test)} sx={{ color: c.test ? IOS.purple : IOS.tertiary }}>
+              <FiEyeOff size={14} />
+            </IconButton>
+          </Tooltip>
           <DeleteButton onConfirm={remove} label="Remove" size={14} />
         </Box>
       )}

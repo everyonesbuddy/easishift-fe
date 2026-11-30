@@ -40,7 +40,7 @@ export default function FacilityDrawer({ id: openId, onClose, onChanged }) {
   const plays = usePlaybookPlays();
   const [saving, setSaving] = useState(false);
   const [adding, setAdding] = useState(false);
-  const [person, setPerson] = useState({ name: "", title: "", email: "", phone: "" });
+  const [person, setPerson] = useState({ name: "", title: "", role: "", email: "", phone: "" });
   const [addingFacility, setAddingFacility] = useState(false);
   const [newFacility, setNewFacility] = useState({ name: "", city: "", frontDeskPhone: "" });
 
@@ -104,7 +104,7 @@ export default function FacilityDrawer({ id: openId, onClose, onChanged }) {
   const addPerson = async () => {
     try {
       await api.post("/hq/contacts", { ...person, facilityId: id, facilityName: d.facility.name, group: d.facility.group });
-      setPerson({ name: "", title: "", email: "", phone: "" });
+      setPerson({ name: "", title: "", role: "", email: "", phone: "" });
       setAdding(false);
       load();
     } catch (err) {
@@ -310,6 +310,13 @@ export default function FacilityDrawer({ id: openId, onClose, onChanged }) {
               <Box sx={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 1, mb: 1 }}>
                 <TextField {...field} label="Name" value={person.name} onChange={(e) => setPerson({ ...person, name: e.target.value })} />
                 <TextField {...field} label="Title" value={person.title} onChange={(e) => setPerson({ ...person, title: e.target.value })} />
+                {/* Left blank, the role is worked out from the title. */}
+                <TextField {...field} select label="Role" value={person.role} onChange={(e) => setPerson({ ...person, role: e.target.value })} SelectProps={{ displayEmpty: true }} InputLabelProps={{ shrink: true }} sx={{ ...field.sx, gridColumn: "1 / -1" }}>
+                  <MenuItem value="">From the title</MenuItem>
+                  {Object.entries(ROLE_LABELS).map(([k, v]) => (
+                    <MenuItem key={k} value={k}>{v}</MenuItem>
+                  ))}
+                </TextField>
                 <TextField {...field} label="Email" value={person.email} onChange={(e) => setPerson({ ...person, email: e.target.value })} />
                 <TextField {...field} label="Phone" value={person.phone} onChange={(e) => setPerson({ ...person, phone: e.target.value })} />
                 <Button variant="contained" disableElevation onClick={addPerson} disabled={!person.name && !person.email} sx={{ gridColumn: "1 / -1" }}>

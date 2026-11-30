@@ -18,6 +18,7 @@ export const ROLE_LABELS = {
   housekeeping: "Housekeeping / EVS (department head)",
   dept_head: "Other department head",
   executive_director: "Executive Director",
+  assistant_ed: "Assistant Executive Director",
   administrator: "Administrator",
   regional: "Regional / C-suite",
   owner: "Owner",
@@ -25,6 +26,7 @@ export const ROLE_LABELS = {
 };
 export const ROLE_SHORT = {
   executive_director: "ED",
+  assistant_ed: "Asst. ED",
   administrator: "Admin",
   don: "DON",
   regional: "Regional",
@@ -37,6 +39,7 @@ export const ROLE_SHORT = {
 };
 export const ROLE_COLORS = {
   executive_director: "#5856D6",
+  assistant_ed: "#5856D6",
   administrator: "#007AFF",
   don: "#AF52DE",
   regional: "#FF2D55",

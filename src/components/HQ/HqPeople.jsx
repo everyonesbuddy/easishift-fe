@@ -7,8 +7,8 @@ import { ROLE_LABELS, errorText, n } from "./hqFormat";
 import FacilityDrawer from "./FacilityDrawer";
 import AddPerson from "./AddPerson";
 
-const ROLES = ["champions", "don", "scheduler", "dietary", "housekeeping", "dept_head", "leadership", "executive_director", "administrator", "regional", "owner", "other"];
-const GROUPS = { champions: "All department heads, our champions (DON, scheduler, dietary, housekeeping)", leadership: "All who sign off (ED, administrator, regional, owner)" };
+const ROLES = ["champions", "don", "scheduler", "dietary", "housekeeping", "dept_head", "leadership", "executive_director", "assistant_ed", "administrator", "regional", "owner", "other"];
+const GROUPS = { champions: "All department heads, our champions (DON, scheduler, dietary, housekeeping)", leadership: "All who sign off (ED, assistant ED, administrator, regional, owner)" };
 
 /** The people at those facilities, executives first; real email clicks next to each. */
 export default function HqPeople({ reloadKey, onChanged }) {

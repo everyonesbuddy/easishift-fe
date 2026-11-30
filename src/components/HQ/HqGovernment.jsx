@@ -5,6 +5,7 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import {
   Alert,
+  Autocomplete,
   Box,
   Button,
   ButtonBase,
@@ -24,7 +25,6 @@ import api from "./hqApi";
 import { IOS } from "../../theme/ios";
 import { Empty, Section, Tag } from "./HqBits";
 import { errorText } from "./hqFormat";
-import GovPlaces from "./HqGovPlaces";
 
 const TABS = [
   ["new", "New", (l) => l.status === "new"],
@@ -85,7 +85,7 @@ function Listing({ l, busy, onStatus, onOpen }) {
         {[l.agency, LEVELS.find(([k]) => k === l.level)?.[1], l.state, l.noticeType, l.setAside].filter(Boolean).join(" · ")}
       </Typography>
       {l.status === "new" && l.matched && <Typography sx={{ fontSize: 12.5, color: IOS.tertiary }}>Found by: {l.matched}</Typography>}
-      {l.source !== "sam" && l.foundOn && <Typography sx={{ fontSize: 12.5, color: IOS.tertiary }}>Found on {l.foundOn}</Typography>}
+      {l.foundOn && <Typography sx={{ fontSize: 12.5, color: IOS.tertiary }}>Found on {l.foundOn}</Typography>}
       {l.status === "bidding" && l.checklist?.length > 0 && (
         <Typography sx={{ fontSize: 12.5, color: done === l.checklist.length ? IOS.greenText : IOS.secondary }}>
           Checklist: {done} of {l.checklist.length} done
@@ -110,10 +110,10 @@ function Listing({ l, busy, onStatus, onOpen }) {
   );
 }
 
-const BLANK = { title: "", url: "", agency: "", level: "state", state: "", solicitationNumber: "", dueAt: "", questionsDueAt: "", value: "", notes: "" };
+const BLANK = { foundOn: "", title: "", url: "", agency: "", level: "state", state: "", solicitationNumber: "", dueAt: "", questionsDueAt: "", value: "", notes: "" };
 
 /** Add a listing by hand, or edit any listing's details, dates, notes and checklist. */
-function ListingDialog({ open, listing, preset, statuses, onClose, onSaved, onRemoved }) {
+function ListingDialog({ open, listing, preset, statuses, sources = [], onClose, onSaved, onRemoved }) {
   const isNew = !listing;
   const [f, setF] = useState(BLANK);
   const [checklist, setChecklist] = useState([]);
@@ -132,8 +132,7 @@ function ListingDialog({ open, listing, preset, statuses, onClose, onSaved, onRe
     setSaving(true);
     try {
       const body = {
-        ...(fromFeed ? {} : { title: f.title, url: f.url, agency: f.agency, level: f.level, state: f.state, solicitationNumber: f.solicitationNumber }),
-        ...(isNew && preset?.portalId ? { portalId: preset.portalId } : {}),
+        ...(fromFeed ? {} : { foundOn: f.foundOn, title: f.title, url: f.url, agency: f.agency, level: f.level, state: f.state, solicitationNumber: f.solicitationNumber }),
         dueAt: fromInput(f.dueAt),
         questionsDueAt: fromInput(f.questionsDueAt),
         value: f.value,
@@ -167,15 +166,23 @@ function ListingDialog({ open, listing, preset, statuses, onClose, onSaved, onRe
       <DialogContent>
         {isNew && (
           <Typography sx={{ fontSize: 13.5, color: IOS.secondary, mb: 1.5 }}>
-            {preset?.foundOn ? `Found on ${preset.foundOn}. ` : "For state, county and city listings (or a federal one the feed missed). "}Paste the link so you can get back to it, and the due dates so This week can remind you.
+            Any listing from any source: say where you found it, paste the link so you can get back to it, and the due dates so This week can remind you.
           </Typography>
         )}
-        {!isNew && !fromFeed && listing.foundOn && <Typography sx={{ fontSize: 13.5, color: IOS.secondary, mb: 1.5 }}>Found on {listing.foundOn}</Typography>}
+
         {fromFeed && <Typography sx={{ fontSize: 13.5, color: IOS.secondary, mb: 1.5 }}>{[listing.agency, listing.solicitationNumber, listing.naics && `NAICS ${listing.naics}`].filter(Boolean).join(" · ")}</Typography>}
         <Box sx={{ display: "grid", gridTemplateColumns: { xs: "1fr", sm: "1fr 1fr" }, gap: 1.5, pt: 0.5 }}>
           {!fromFeed && (
             <>
-              <TextField {...fieldSx} label="Title" value={f.title} onChange={set("title")} sx={{ gridColumn: "1 / -1" }} autoFocus={isNew} />
+              <Autocomplete
+                freeSolo
+                options={sources}
+                value={f.foundOn || ""}
+                onInputChange={(_, v) => setF((x) => ({ ...x, foundOn: v }))}
+                sx={{ gridColumn: "1 / -1" }}
+                renderInput={(params) => <TextField {...params} {...fieldSx} label="Where you found it" placeholder="Euna, Georgia Procurement Registry, a city website…" autoFocus={isNew} />}
+              />
+              <TextField {...fieldSx} label="Title" value={f.title} onChange={set("title")} sx={{ gridColumn: "1 / -1" }} />
               <TextField {...fieldSx} label="Link to the listing" value={f.url} onChange={set("url")} sx={{ gridColumn: "1 / -1" }} />
               <TextField {...fieldSx} label="Agency or buyer" value={f.agency} onChange={set("agency")} />
               <TextField {...fieldSx} select label="Level" value={f.level} onChange={set("level")}>
@@ -242,12 +249,7 @@ export default function HqGovernment({ reloadKey, onChanged }) {
   const [tab, setTab] = useState("new");
   const [busy, setBusy] = useState("");
   const [dialog, setDialog] = useState(null); // { listing } or { listing: null, preset } to add
-  const [checkingPlace, setCheckingPlace] = useState(null); // a place being checked by hand
-  const [added, setAdded] = useState(0); // listings added from it during this check
-  const startCheck = useCallback((p) => {
-    setAdded(0);
-    setCheckingPlace(p);
-  }, []);
+  const [source, setSource] = useState(""); // show listings found on one source
 
   const load = useCallback(async () => {
     try {
@@ -267,17 +269,18 @@ export default function HqGovernment({ reloadKey, onChanged }) {
       const params = new URLSearchParams(window.location.search);
       const id = params.get("listing");
       const linked = id && d.listings.find((l) => l._id === id);
-      const place = params.get("portal") && (d.portals || []).find((p) => p._id === params.get("portal"));
-      if (place) startCheck(place);
       if (linked) {
         setTab(TABS.find(([, , f]) => f(linked))?.[0] || "new");
         setDialog({ listing: linked });
       } else if (!d.listings.some((l) => l.status === "new") && d.listings.some(TABS[1][2])) setTab("active");
     });
-  }, [load, reloadKey, startCheck]);
+  }, [load, reloadKey]);
 
-  const counts = useMemo(() => Object.fromEntries(TABS.map(([k, , f]) => [k, (data?.listings || []).filter(f).length])), [data]);
-  const shown = useMemo(() => (data?.listings || []).filter(TABS.find(([k]) => k === tab)[2]), [data, tab]);
+  // Where listings came from, to filter on (only the ones with listings).
+  const sourcesUsed = useMemo(() => [...new Set((data?.listings || []).map((l) => l.foundOn).filter(Boolean))].sort(), [data]);
+  const fromSource = useMemo(() => (data?.listings || []).filter((l) => !source || l.foundOn === source), [data, source]);
+  const counts = useMemo(() => Object.fromEntries(TABS.map(([k, , f]) => [k, fromSource.filter(f).length])), [fromSource]);
+  const shown = useMemo(() => fromSource.filter(TABS.find(([k]) => k === tab)[2]), [fromSource, tab]);
 
   const replace = (l) => setData((d) => ({ ...d, listings: d.listings.some((x) => x._id === l._id) ? d.listings.map((x) => (x._id === l._id ? l : x)) : [l, ...d.listings] }));
   const setStatus = async (l, status) => {
@@ -355,25 +358,12 @@ export default function HqGovernment({ reloadKey, onChanged }) {
         </Section>
       )}
 
-      <GovPlaces
-        data={data}
-        setData={setData}
-        checking={checkingPlace}
-        setChecking={(p) => (p ? startCheck(p) : setCheckingPlace(null))}
-        added={added}
-        onAddListing={(p) => setDialog({ listing: null, preset: { level: LEVELS.some(([k]) => k === p.level) ? p.level : "other", state: p.state || "", portalId: p._id, foundOn: p.name } })}
-        onChanged={(reload) => {
-          if (reload) load();
-          onChanged?.();
-        }}
-      />
-
       <Section
-        title="Listings: SAM.gov and the ones you add"
+        title="Listings from every source"
         note={
           feed.on
-            ? `Checked every morning for listings about scheduling, staffing, workforce management and timekeeping, plus software publishers' listings that mention them.${checking ? " Checking SAM.gov now. It can take a few minutes; you can leave this page." : feed.lastTriedAt ? ` Last checked ${new Date(feed.lastTriedAt).toLocaleString(undefined, { weekday: "short", month: "short", day: "numeric", hour: "numeric", minute: "2-digit" })}${feed.lastAdded != null && !feed.lastError ? `, ${feed.lastAdded} new` : ""}.` : " Not checked yet."}`
-            : "Turn this on with your SAM.gov Public API Key (SAM.gov → Account Details), saved on the server as SAM_GOV_API_KEY. State, county and city listings you add by hand either way."
+            ? `Found one on Euna, the Georgia registry, a city website or anywhere else? Add a listing and say where. SAM.gov is also checked every morning for listings about scheduling, staffing, workforce management and timekeeping, plus software publishers' listings that mention them.${checking ? " Checking SAM.gov now. It can take a few minutes; you can leave this page." : feed.lastTriedAt ? ` Last checked ${new Date(feed.lastTriedAt).toLocaleString(undefined, { weekday: "short", month: "short", day: "numeric", hour: "numeric", minute: "2-digit" })}${feed.lastAdded != null && !feed.lastError ? `, ${feed.lastAdded} new` : ""}.` : " Not checked yet."}`
+            : "Turn this on with your SAM.gov Public API Key (SAM.gov → Account Details), saved on the server as SAM_GOV_API_KEY."
         }
         right={
           <Box sx={{ display: "flex", gap: 1, flexWrap: "wrap", justifyContent: "flex-end" }}>
@@ -389,7 +379,17 @@ export default function HqGovernment({ reloadKey, onChanged }) {
         }
       >
         {feed.lastError && !checking && <Alert severity="warning" sx={{ mb: 1.5 }}>{feed.lastError}</Alert>}
-        <Box sx={{ display: "flex", gap: 0.75, flexWrap: "wrap", mb: 1 }}>
+        <Box sx={{ display: "flex", gap: 0.75, flexWrap: "wrap", mb: 1, alignItems: "center" }}>
+          {sourcesUsed.length > 1 && (
+            <TextField select size="small" label="Found on" value={source} onChange={(e) => setSource(e.target.value)} sx={{ minWidth: 190, mr: 1 }}>
+              <MenuItem value="">Every source</MenuItem>
+              {sourcesUsed.map((x) => (
+                <MenuItem key={x} value={x}>
+                  {x}
+                </MenuItem>
+              ))}
+            </TextField>
+          )}
           {TABS.map(([k, label]) => (
             <ButtonBase
               key={k}
@@ -425,11 +425,11 @@ export default function HqGovernment({ reloadKey, onChanged }) {
         open={Boolean(dialog)}
         listing={dialog?.listing || null}
         preset={dialog?.preset || null}
+        sources={data.sources || []}
         statuses={data.statuses}
         onClose={() => setDialog(null)}
         onSaved={(l) => {
           replace(l);
-          if (!dialog?.listing && dialog?.preset?.portalId) setAdded((x) => x + 1);
           setDialog(null);
           toast.success("Saved.");
           load();

@@ -60,14 +60,17 @@ export function EditFacility({ facility, stages, onSaved, onCancel }) {
     notes: facility.notes || "",
     scheduler: { name: "", title: "", email: "", phone: "", ...(facility.scheduler || {}) },
   });
+  const isGroup = f.accountType === "group";
   const set = (k) => (e) => setF({ ...f, [k]: e.target.value });
   const setS = (k) => (e) => setF({ ...f, scheduler: { ...f.scheduler, [k]: e.target.value } });
   const save = async () => {
     try {
+      // A group keeps its own name as its group; a facility has no count of its own.
+      const { scheduler, currentTool, biggestPain, buildingsInGroup, ...rest } = f; // eslint-disable-line no-unused-vars
       await api.patch(`/hq/facilities/${facility._id}`, {
-        ...f,
+        ...rest,
+        ...(isGroup ? { group: f.name.trim(), buildingsInGroup: f.buildingsInGroup === "" ? null : Number(f.buildingsInGroup) } : { scheduler, currentTool, biggestPain }),
         tier: f.tier === "" ? null : Number(f.tier),
-        buildingsInGroup: f.buildingsInGroup === "" ? null : Number(f.buildingsInGroup),
       });
       toast.success("Saved");
       onSaved();
@@ -79,22 +82,19 @@ export function EditFacility({ facility, stages, onSaved, onCancel }) {
     <Box sx={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 1, p: 1.5, bgcolor: IOS.surface, borderRadius: IOS.radius.cell }}>
       <TextField {...field} label="Name" value={f.name} onChange={set("name")} sx={{ ...field.sx, gridColumn: "1 / -1" }} />
       <TextField {...field} select label="Kind" value={f.accountType} onChange={set("accountType")}>
-        <MenuItem value="building">A building</MenuItem>
-        <MenuItem value="group">A group of facilities (owner or operator)</MenuItem>
+        <MenuItem value="building">A facility</MenuItem>
+        <MenuItem value="group">A group (owner or operator)</MenuItem>
         <MenuItem value="company">A company serving many buildings</MenuItem>
       </TextField>
       <TextField {...field} label="Type" placeholder={f.accountType === "company" ? "Contract dining" : "Assisted living"} value={f.facilityType} onChange={set("facilityType")} />
       <TextField {...field} label="City" value={f.city} onChange={set("city")} />
       <TextField {...field} label="State" value={f.state} onChange={set("state")} />
-      <Autocomplete
-        freeSolo
-        size="small"
-        options={groups}
-        value={f.group}
-        onInputChange={(_, v) => setF((x) => ({ ...x, group: v }))}
-        renderInput={(params) => <TextField {...params} label={f.accountType === "group" ? "Group name" : "Group of facilities it's in"} helperText={f.accountType === "building" && f.group && !groups.includes(f.group) ? "A new group: it's created when you save" : " "} sx={{ bgcolor: IOS.surface }} />}
-      />
-      <TextField {...field} label="Buildings in group" type="number" value={f.buildingsInGroup} onChange={set("buildingsInGroup")} />
+      {/* A group's name is its group, and only a group has a count of facilities. A facility just picks its group. */}
+      {isGroup ? (
+        <TextField {...field} label="Facilities in this group" type="number" value={f.buildingsInGroup} onChange={set("buildingsInGroup")} inputProps={{ min: 1 }} />
+      ) : f.accountType === "building" ? (
+        <Autocomplete freeSolo size="small" options={groups} value={f.group} onInputChange={(_, v) => setF((x) => ({ ...x, group: v }))} renderInput={(params) => <TextField {...params} label="Group it's in" sx={{ bgcolor: IOS.surface }} />} />
+      ) : null}
       <TextField {...field} select label="Tier" value={f.tier} onChange={set("tier")} SelectProps={{ displayEmpty: true }} InputLabelProps={{ shrink: true }}>
         <MenuItem value="">None</MenuItem>
         {[1, 2, 3, 4].map((t) => (
@@ -107,15 +107,20 @@ export function EditFacility({ facility, stages, onSaved, onCancel }) {
           <MenuItem key={s} value={s}>{s}</MenuItem>
         ))}
       </TextField>
-      <TextField {...field} label="Front desk phone" value={f.frontDeskPhone} onChange={set("frontDeskPhone")} />
+      <TextField {...field} label={isGroup ? "Main phone" : "Front desk phone"} value={f.frontDeskPhone} onChange={set("frontDeskPhone")} />
       <TextField {...field} label="Website" value={f.website} onChange={set("website")} />
-      <Typography sx={{ gridColumn: "1 / -1", fontSize: 12, fontWeight: 700, color: IOS.secondary, mt: 0.5 }}>SCHEDULER</Typography>
-      <TextField {...field} label="Name" value={f.scheduler.name} onChange={setS("name")} />
-      <TextField {...field} label="Title" value={f.scheduler.title} onChange={setS("title")} />
-      <TextField {...field} label="Email" value={f.scheduler.email} onChange={setS("email")} />
-      <TextField {...field} label="Direct line / ext" value={f.scheduler.phone} onChange={setS("phone")} />
-      <TextField {...field} label="Current tool" value={f.currentTool} onChange={set("currentTool")} />
-      <TextField {...field} label="Biggest pain" value={f.biggestPain} onChange={set("biggestPain")} />
+      {/* Who schedules, and with what, is about one facility: not asked of a group (its people are added on the group). */}
+      {!isGroup && (
+        <>
+          <Typography sx={{ gridColumn: "1 / -1", fontSize: 12, fontWeight: 700, color: IOS.secondary, mt: 0.5 }}>SCHEDULER</Typography>
+          <TextField {...field} label="Name" value={f.scheduler.name} onChange={setS("name")} />
+          <TextField {...field} label="Title" value={f.scheduler.title} onChange={setS("title")} />
+          <TextField {...field} label="Email" value={f.scheduler.email} onChange={setS("email")} />
+          <TextField {...field} label="Direct line / ext" value={f.scheduler.phone} onChange={setS("phone")} />
+          <TextField {...field} label="Current tool" value={f.currentTool} onChange={set("currentTool")} />
+          <TextField {...field} label="Biggest pain" value={f.biggestPain} onChange={set("biggestPain")} />
+        </>
+      )}
       <TextField {...field} multiline minRows={2} label="Notes" value={f.notes} onChange={set("notes")} sx={{ ...field.sx, gridColumn: "1 / -1" }} />
       <Box sx={{ gridColumn: "1 / -1", display: "flex", gap: 1 }}>
         <Button variant="contained" disableElevation onClick={save} disabled={!f.name.trim()}>Save</Button>

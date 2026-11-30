@@ -173,11 +173,11 @@ export default function HqFacilities({ reloadKey, onChanged }) {
       {adding && !groupsView && (
         <Box sx={{ display: "flex", gap: 1, mb: 2, flexWrap: "wrap" }}>
           <TextField size="small" select label="Kind" value={draft.accountType} onChange={(e) => setDraft({ ...draft, accountType: e.target.value })} sx={{ minWidth: 140 }}>
-            <MenuItem value="building">Building</MenuItem>
+            <MenuItem value="building">Facility</MenuItem>
             <MenuItem value="company">Company</MenuItem>
           </TextField>
-          {["name", "city", "state", "group"].map((k) => (
-            <TextField key={k} size="small" label={k === "group" ? "Its group (blank: a group of its own)" : k[0].toUpperCase() + k.slice(1)} value={draft[k]} onChange={(e) => setDraft({ ...draft, [k]: e.target.value })} sx={k === "group" ? { minWidth: 260 } : undefined} />
+          {["name", "city", "state", ...(draft.accountType === "building" ? ["group"] : [])].map((k) => (
+            <TextField key={k} size="small" label={k === "group" ? "Group it's in" : k[0].toUpperCase() + k.slice(1)} value={draft[k]} onChange={(e) => setDraft({ ...draft, [k]: e.target.value })} sx={k === "group" ? { minWidth: 260 } : undefined} />
           ))}
           <Button variant="contained" disableElevation disabled={!draft.name.trim()} onClick={add}>Add</Button>
         </Box>

@@ -151,7 +151,7 @@ export default function FacilityDrawer({ id: openId, onClose, onChanged }) {
       <Box sx={{ p: 2.5, pb: 2, bgcolor: IOS.surface, borderBottom: `1px solid ${IOS.separator}`, display: "flex", justifyContent: "space-between", gap: 1 }}>
         <Box sx={{ minWidth: 0 }}>
           <Typography sx={{ color: IOS.secondary, fontSize: 13 }}>
-            {f ? [f.group, [f.city, f.state].filter(Boolean).join(", ")].filter(Boolean).join(" · ") || "Facility" : "Facility"}
+            {f ? [f.accountType === "group" ? "" : f.group, [f.city, f.state].filter(Boolean).join(", ")].filter(Boolean).join(" · ") || (f.accountType === "group" ? "Group" : "Facility") : "Facility"}
           </Typography>
           <Typography sx={{ fontWeight: 700, fontSize: 20, letterSpacing: "-0.01em" }}>{f?.name || "…"}</Typography>
           {f && (

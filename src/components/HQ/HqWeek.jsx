@@ -132,6 +132,15 @@ function pickVersion(versions, t) {
     const k = versions.findIndex(spoke);
     if (k >= 0) return k;
   }
+  // Step 4, the group: the script for what got us here (a facility pays, or department heads are in).
+  if (t.stage === "group") {
+    const want = /^Group ·/i;
+    const pick = t.proofKind === "paying" ? /already uses it/i : /department heads/i;
+    const k = versions.findIndex((x) => want.test(x.label || "") && pick.test(x.label || ""));
+    if (k >= 0) return k;
+    const any = versions.findIndex((x) => want.test(x.label || ""));
+    if (any >= 0) return any;
+  }
   // On the calls list, the step picks the script: the executive director's for step 3.
   if (t.stage === "executive") {
     const ed = (x) => /^Executive director ·/.test(x.label || "");
@@ -177,6 +186,13 @@ function EmailPreview({ t, scripts, sender, onClose }) {
   return (
     <Dialog open onClose={onClose} fullWidth maxWidth="md">
       <DialogTitle sx={{ pb: 0.5 }}>
+        {STAGE[t.stage] && (
+          <Typography sx={{ fontSize: 13, fontWeight: 700, color: STAGE[t.stage].color, mb: 0.25 }}>
+            {STAGE[t.stage].label}
+            {t.known?.status ? ` · ${t.known.status}` : ""}
+            {t.reason ? ` · ${t.reason}` : ""}
+          </Typography>
+        )}
         {isCall ? "Call" : "Email to"} {t.title}
         <Typography sx={{ fontSize: 13.5, color: IOS.secondary }}>
           {t.detail}
@@ -185,7 +201,7 @@ function EmailPreview({ t, scripts, sender, onClose }) {
       </DialogTitle>
       <DialogContent sx={{ display: "grid", gap: 1.5, pt: "12px !important" }}>
         {versions.length > 1 && (
-          <TextField select size="small" label="Version" value={i} onChange={(e) => setI(Number(e.target.value))}>
+          <TextField select size="small" label={STAGE[t.stage] ? `Script (${STAGE[t.stage].label.toLowerCase()})` : "Version"} value={i} onChange={(e) => setI(Number(e.target.value))}>
             {versions.map((x, k) => (
               <MenuItem key={k} value={k}>
                 {x.label || `Version ${k + 1}`}
@@ -404,6 +420,7 @@ const STAGE = {
   front_desk: { label: "Step 1: front desk", color: IOS.secondary },
   department_head: { label: "Step 2: department head", color: "#34C759" },
   executive: { label: "Step 3: executive director", color: "#AF52DE" },
+  group: { label: "Step 4: the group", color: "#FF2D55" },
 };
 
 /**
@@ -869,6 +886,7 @@ export default function HqWeek({ reloadKey, onChanged, audiences = null }) {
   const [success, setSuccess] = useState([]); // customer check-ins and red customers (same)
   const [companies, setCompanies] = useState([]); // next steps with companies that serve many buildings (same)
   const [groups, setGroups] = useState([]); // groups with a paying building: talk about the rest (same)
+  const [groupScript, setGroupScript] = useState(null); // a group conversation whose script is open
   const navigate = useNavigate();
   const [error, setError] = useState("");
   const [view, setView] = useState("today");
@@ -1051,19 +1069,42 @@ export default function HqWeek({ reloadKey, onChanged, audiences = null }) {
           <Typography sx={{ fontWeight: 700, fontSize: 15.5 }}>Groups</Typography>
           <Typography sx={{ fontSize: 13, color: IOS.secondary, mb: 0.75 }}>A building in the group pays, so talk to the group about the rest. Open one to log it and set the next step.</Typography>
           {groups.map((t) => (
+            <Box key={`${t.refId}:${t.kind}`} sx={{ display: "flex", gap: 1, alignItems: "center", width: "100%" }}>
             <ButtonBase
-              key={`${t.refId}:${t.kind}`}
               onClick={() => setOpenFacility(t.refId)}
-              sx={{ display: "flex", gap: 1, alignItems: "baseline", flexWrap: "wrap", justifyContent: "flex-start", textAlign: "left", py: 0.5, width: "100%" }}
+              sx={{ display: "flex", gap: 1, alignItems: "baseline", flexWrap: "wrap", justifyContent: "flex-start", textAlign: "left", py: 0.5, flex: 1, minWidth: 0 }}
             >
+              <Box component="span" sx={{ fontSize: 12.5, fontWeight: 700, color: STAGE.group.color, whiteSpace: "nowrap" }}>{STAGE.group.label} ·</Box>
               <Box component="span" sx={{ fontSize: 12.5, fontWeight: 700, color: t.kind === "late" ? IOS.redText : t.kind === "due" ? IOS.orangeText : "#FF2D55", whiteSpace: "nowrap" }}>
                 {t.kind === "plan" ? t.title : `${t.title} · ${new Date(t.at).toLocaleDateString(undefined, { weekday: "short", month: "short", day: "numeric" })}`}
               </Box>
               <Box component="span" sx={{ fontSize: 14, fontWeight: 600 }}>{t.name}</Box>
               <Box component="span" sx={{ fontSize: 13, color: IOS.secondary }}>{t.detail}</Box>
             </ButtonBase>
+            <Button size="small" startIcon={<FiFileText size={13} />} onClick={() => setGroupScript(t)} sx={{ whiteSpace: "nowrap", flexShrink: 0 }}>
+              See the script
+            </Button>
+            </Box>
           ))}
         </Box>
+      )}
+      {groupScript && (
+        <EmailPreview
+          t={{ ...groupScript, stage: "group", kind: "contact", title: groupScript.person || `whoever runs operations at ${groupScript.name}`, detail: `${groupScript.name} · ${groupScript.proof}`, email: "", firstName: groupScript.firstName }}
+          scripts={(data.plays.find((p) => p.seedKey === "calls-front-desk") || { scripts: [] }).scripts
+            .filter((x) => /^Group ·/.test(x.label || ""))
+            .map((x) => {
+              // [Facility] is the facility that got us here (the first, then the second), not the group.
+              const names = groupScript.proofNames || [];
+              const fill = (text) => {
+                let n = 0;
+                return String(text || "").replace(/\[Facility\]/g, () => names[Math.min(n++, Math.max(0, names.length - 1))] || "[Facility]");
+              };
+              return { ...x, subject: fill(x.subject), body: fill(x.body) };
+            })}
+          sender={sender}
+          onClose={() => setGroupScript(null)}
+        />
       )}
       {/* Companies that serve many buildings: next steps due, and the ones without one */}
       {!audiences && companies.length > 0 && (

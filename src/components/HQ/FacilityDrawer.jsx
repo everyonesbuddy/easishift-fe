@@ -126,6 +126,16 @@ export default function FacilityDrawer({ id: openId, onClose, onChanged }) {
     load();
     onChanged?.();
   };
+  // A test record: off every list, count and plan (and its workspace, if it has one, is tagged a test).
+  const markTest = async (test) => {
+    try {
+      await api.patch(`/hq/facilities/${id}`, { test });
+      toast.success(test ? "Marked as a test. It's off every list and plan." : "Not a test any more. It's back on the lists.");
+      changed();
+    } catch (err) {
+      toast.error(errorText(err, "Couldn't save"));
+    }
+  };
 
   const f = d?.facility;
   const w = d?.workspace;
@@ -158,6 +168,18 @@ export default function FacilityDrawer({ id: openId, onClose, onChanged }) {
               {f.tier && <Tag color={IOS.blue}>Tier {f.tier}</Tag>}
               {f.stage && <Tag>{f.stage}</Tag>}
               {f.buildingsInGroup > 1 && <Tag color="#FF2D55">{f.buildingsInGroup} facilities in group</Tag>}
+              {f.test ? (
+                <>
+                  <Tag color={IOS.purple}>Test: hidden from every list</Tag>
+                  <ButtonBase onClick={() => markTest(false)} sx={{ fontSize: 12.5, color: IOS.blue, fontWeight: 600 }}>
+                    Not a test
+                  </ButtonBase>
+                </>
+              ) : (
+                <ButtonBase onClick={() => markTest(true)} sx={{ fontSize: 12.5, color: IOS.secondary, fontWeight: 600 }}>
+                  This is a test
+                </ButtonBase>
+              )}
             </Box>
           )}
         </Box>

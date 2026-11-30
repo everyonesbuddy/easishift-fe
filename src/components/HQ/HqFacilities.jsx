@@ -30,7 +30,8 @@ export default function HqFacilities({ reloadKey, onChanged }) {
 
   useEffect(() => {
     let off = false;
-    const params = Object.fromEntries(Object.entries({ ...filters, page, limit: 100 }).filter(([, v]) => v !== ""));
+    // Tests: the facilities marked as a test (hidden everywhere else), to check or undo.
+    const params = Object.fromEntries(Object.entries({ ...filters, ...(filters.kind === "tests" ? { kind: "", tests: "1" } : {}), page, limit: 100 }).filter(([, v]) => v !== ""));
     api
       .get("/hq/facilities", { params })
       .then((res) => {
@@ -119,7 +120,7 @@ export default function HqFacilities({ reloadKey, onChanged }) {
   return (
     <Section
       title={data ? `${n(data.total)} ${companies ? (data.total === 1 ? "company" : "companies") : groupsView ? (data.total === 1 ? "group" : "groups") : data.total === 1 ? "facility" : "facilities"}` : "Groups"}
-      note={groupsView ? "The top level. A group is an owner or operator (or one building on its own), with its facilities under it and people at either level. Open a group to see its facilities, add one, or rename the placeholders (\"… · Facility 2\")." : filters.kind === "building" ? "Every facility, in its group. Calls work facility by facility, each at its own step." : companies ? "Firms that serve many buildings: contract dining and housekeeping, multi-building operators. One deal reaches every building they run. They stay off the building call lists; their next steps show in This week." : undefined}
+      note={groupsView ? "The top level. A group is an owner or operator (or one building on its own), with its facilities under it and people at either level. Open a group to see its facilities, add one, or rename the placeholders (\"… · Facility 2\")." : filters.kind === "building" ? "Every facility, in its group. Calls work facility by facility, each at its own step." : filters.kind === "tests" ? "Facilities marked as a test. They're off every list, count and plan. Open one and choose \"Not a test\" to bring it back." : companies ? "Firms that serve many buildings: contract dining and housekeeping, multi-building operators. One deal reaches every building they run. They stay off the building call lists; their next steps show in This week." : undefined}
       right={
         <Box sx={{ display: "flex", gap: 1, flexWrap: "wrap", justifyContent: "flex-end" }}>
           {filters.kind === "group" && (
@@ -151,6 +152,7 @@ export default function HqFacilities({ reloadKey, onChanged }) {
           ["group", "Groups"],
           ["building", "All facilities"],
           ["company", "Companies"],
+          ["tests", "Tests"],
         ].map(([k, label]) => (
           <Button key={k} size="small" onClick={() => view(k)} sx={{ textTransform: "none", borderRadius: IOS.radius.round, px: 2, bgcolor: filters.kind === k ? IOS.surface : "transparent", color: filters.kind === k ? IOS.ink : IOS.secondary, fontWeight: filters.kind === k ? 700 : 500, boxShadow: filters.kind === k ? "0 1px 3px rgba(0,0,0,0.12)" : "none" }}>
             {label}

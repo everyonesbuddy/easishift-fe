@@ -82,7 +82,7 @@ export function PlayAtAGlance() {
       <Node x={c2} y={a} w={W} h={H} name="2. Department head" lines={["DON, dietary, scheduler"]} main />
       <Node x={c3} y={a} w={W} h={H} name="3. Free setup" lines={["Next week, built with them"]} />
       <Node x={c3} y={b} w={W} h={H} name="4. Two weeks of use" lines={["Ask who signs off"]} />
-      <Node x={c2} y={b} w={W} h={H} name="5. Executive director" lines={["“[Name] suggested I call”"]} />
+      <Node x={c2} y={b} w={W} h={H} name="5. Executive director" lines={["“[Name] is using WiserShifts”"]} />
       <Node x={c1} y={b} w={W} h={H} name="6. Paid" lines={["Flat price per building"]} />
     </Frame>
   );
@@ -111,13 +111,13 @@ export function OutreachFlow() {
       <Node x={c2} y={rb} w={w2} h={h} name="ED or admin answers" />
       <Node x={c3} y={rb} w={w3} h={h} name="No pitch: ask to be transferred" />
       <Node x={c2} y={rc} w={w2} h={h} name="Department head reached" main />
-      <Node x={c3} y={rc} w={w3} h={h} name="Offer the free setup" />
+      <Node x={c3} y={rc} w={w3} h={h} name="Offer the 30-day free trial" />
       <Node x={c2} y={rd} w={w2} h={h} name="Voicemail or no answer" />
       <Node x={c3} y={rd} w={w3} h={h} name="Again in 2 days, up to 3 tries" />
       <Node x={c2} y={re} w={w2} h={h} name="Not interested" />
       <Node x={c3} y={re} w={w3} h={h} name="Off cold lists for 180 days" danger />
       <Node x={c3} y={rz} w={w3} h={56} name="Setup with them" lines={["Ask who signs off; get their email"]} />
-      <Node x={c2} y={rz} w={w3} h={56} name="Executive director unlocked" lines={["On This week: “[Name] suggested I call”"]} />
+      <Node x={c2} y={rz} w={w3} h={56} name="Executive director unlocked" lines={["On This week: “[Name] is using WiserShifts”"]} />
     </Frame>
   );
 }
@@ -197,7 +197,7 @@ export function ReferralLoop() {
       ])}
       <Node x={lx} y={a} w={W} h={H} name="1. Using it two weeks" lines={["a department head, happy with it"]} main />
       <Node x={rx} y={a} w={W} h={H} name="2. The ask" lines={["Who schedules at other buildings?"]} />
-      <Node x={rx} y={b} w={W} h={H} name="3. Call the peer" lines={["“[Name] suggested I call you”"]} />
+      <Node x={rx} y={b} w={W} h={H} name="3. Call the peer" lines={["“[Name] gave me your name”"]} />
       <Node x={lx} y={b} w={W} h={H} name="4. Their free setup" lines={["and they become step 1"]} />
       <text x="380" y="176" textAnchor="middle" fontSize="13" fontWeight="600" fill={INK}>
         Thank-you: a free month for their building

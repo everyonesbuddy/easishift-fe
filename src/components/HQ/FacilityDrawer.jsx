@@ -114,8 +114,14 @@ export default function FacilityDrawer({ id: openId, onClose, onChanged }) {
 
   const removeFacility = async () => {
     try {
-      await api.delete(`/hq/facilities/${id}`);
-      toast.success("Facility removed");
+      const { data: r } = await api.delete(`/hq/facilities/${id}`);
+      const isGroup = d?.facility?.accountType === "group";
+      // A group takes its facilities, people and to-dos with it; one with a WiserShifts workspace stays, on its own.
+      toast.success(
+        isGroup
+          ? `Group deleted, with ${(r?.deleted || 1) - 1} ${(r?.deleted || 1) - 1 === 1 ? "facility" : "facilities"} and their to-dos.${r?.kept?.length ? ` ${r.kept.join(", ")} ${r.kept.length === 1 ? "has" : "have"} a WiserShifts workspace, so ${r.kept.length === 1 ? "it stays" : "they stay"} on ${r.kept.length === 1 ? "its" : "their"} own.` : ""}`
+          : "Facility removed, with its to-dos",
+      );
       onChanged?.();
       onClose();
     } catch (err) {
@@ -189,7 +195,13 @@ export default function FacilityDrawer({ id: openId, onClose, onChanged }) {
               <FiEdit2 size={16} />
             </IconButton>
           )}
-          {f && !f.tenantId && <DeleteButton onConfirm={removeFacility} label="Remove facility" size={16} />}
+          {f && !f.tenantId && (
+            <DeleteButton
+              onConfirm={removeFacility}
+              label={f.accountType === "group" ? `Delete the group and its ${(d?.sameGroup || []).filter((x) => x.accountType !== "group" && !x.tenantId).length} facilities` : "Remove facility"}
+              size={16}
+            />
+          )}
           <IconButton onClick={onClose} aria-label="Close" size="small" sx={{ bgcolor: IOS.fill, color: IOS.secondary }}>
             <FiX />
           </IconButton>

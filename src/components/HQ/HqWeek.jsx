@@ -1038,12 +1038,78 @@ function GrowGroup({ g, onOpenFacility, onScript }) {
   );
 }
 
+/**
+ * Department heads at buildings using WiserShifts who are due a referral
+ * ask (every 30 days). "Asked" logs it on the referral play, which takes
+ * them off for a month; the script is the play's own.
+ */
+function ReferralAsks({ r, sender, onOpenFacility, onLogged }) {
+  const [busy, setBusy] = useState(null);
+  const [script, setScript] = useState(null);
+  const asked = async (t) => {
+    if (!r.playId) return;
+    setBusy(t.refId);
+    try {
+      await api.post("/hq/activities", { contactId: t.refId, facilityId: t.facilityId, kind: "call", outcome: "reached", playId: r.playId, notes: "Asked for referrals" });
+      toast.success("Logged. Add any names they gave you as contacts, with \"Referred by\" in the notes.");
+      onLogged?.();
+    } catch (err) {
+      toast.error(errorText(err, "Couldn't log it"));
+    } finally {
+      setBusy(null);
+    }
+  };
+  return (
+    <Box sx={{ bgcolor: IOS.surface, border: `1px solid ${IOS.hairline}`, borderRadius: IOS.radius.card, p: { xs: 2, md: 2.5 } }}>
+      <Typography sx={{ fontWeight: 700, fontSize: 15.5 }}>Ask for referrals</Typography>
+      <Typography sx={{ fontSize: 13, color: IOS.secondary, mb: 0.75 }}>
+        Department heads at buildings using WiserShifts, once a month. Ask who builds schedules at other buildings, and if you can say they sent you.
+      </Typography>
+      {r.list.map((t) => (
+        <Box key={`${t.kind}:${t.refId}`} sx={{ display: "flex", gap: 1, alignItems: "center", flexWrap: "wrap", py: 0.5 }}>
+          <ButtonBase onClick={() => onOpenFacility(t.facilityId)} sx={{ display: "flex", gap: 1, alignItems: "baseline", flexWrap: "wrap", justifyContent: "flex-start", textAlign: "left", flex: "1 1 260px", minWidth: 0 }}>
+            <Box component="span" sx={{ fontSize: 14, fontWeight: 650, color: t.kind === "add" ? IOS.orangeText : IOS.ink }}>{t.title}</Box>
+            <Box component="span" sx={{ fontSize: 13, color: IOS.secondary }}>{t.detail}</Box>
+          </ButtonBase>
+          {t.kind === "ask" && (
+            <Box sx={{ display: "flex", gap: 0.5, flexWrap: "wrap" }}>
+              {t.phone && (
+                <Button size="small" component="a" href={`tel:${t.phone}`} startIcon={<FiPhone size={13} />} sx={{ borderRadius: IOS.radius.round }}>
+                  {t.phone}
+                </Button>
+              )}
+              {r.scripts?.length > 0 && (
+                <Button size="small" startIcon={<FiFileText size={13} />} onClick={() => setScript(t)} sx={{ borderRadius: IOS.radius.round }}>
+                  Script
+                </Button>
+              )}
+              <Button size="small" variant="outlined" disabled={busy === t.refId || !r.playId} startIcon={busy === t.refId ? <CircularProgress size={12} /> : <FiCheck size={13} />} onClick={() => asked(t)} sx={{ borderRadius: IOS.radius.round }}>
+                Asked
+              </Button>
+            </Box>
+          )}
+        </Box>
+      ))}
+      {script && (
+        <EmailPreview
+          t={{ title: script.title.replace(/^Ask /, "").replace(/ for a referral$/, ""), detail: script.detail, firstName: script.title.replace(/^Ask /, "").replace(/ for a referral$/, ""), phone: script.phone }}
+          scripts={r.scripts}
+          sender={sender}
+          onClose={() => setScript(null)}
+        />
+      )}
+    </Box>
+  );
+}
+
 export default function HqWeek({ reloadKey, onChanged, audiences = null }) {
   const [data, setData] = useState(null);
   const [gov, setGov] = useState([]); // government deadlines (only the week load sends them)
   const [success, setSuccess] = useState([]); // customer check-ins and red customers (same)
   const [companies, setCompanies] = useState([]); // next steps with companies that serve many buildings (same)
   const [groups, setGroups] = useState([]); // groups with a paying building: talk about the rest (same)
+  const [payments, setPayments] = useState([]); // failed payments and overdue invoices (same)
+  const [referrals, setReferrals] = useState({ playId: null, list: [] }); // department heads due a referral ask (same)
   const [groupScript, setGroupScript] = useState(null); // a group conversation whose script is open
   const navigate = useNavigate();
   const [error, setError] = useState("");
@@ -1073,6 +1139,8 @@ export default function HqWeek({ reloadKey, onChanged, audiences = null }) {
         setSuccess(res.data.success || []);
         setCompanies(res.data.companies || []);
         setGroups(res.data.groups || []);
+        setPayments(res.data.payments || []);
+        setReferrals(res.data.referrals || { playId: null, list: [] });
       })
       .catch((err) => !off && setError(errorText(err, "Couldn't load this week")));
     return () => {
@@ -1204,10 +1272,20 @@ export default function HqWeek({ reloadKey, onChanged, audiences = null }) {
 
   return (
     <Box sx={{ display: "grid", gap: 2 }}>
-      {/* Customer success: red customers and check-ins due */}
-      {!audiences && success.length > 0 && (
+      {/* Customer success: money owed, red customers and check-ins due */}
+      {!audiences && (success.length > 0 || payments.length > 0) && (
         <Box sx={{ bgcolor: IOS.surface, border: `1px solid ${IOS.hairline}`, borderRadius: IOS.radius.card, p: { xs: 2, md: 2.5 } }}>
           <Typography sx={{ fontWeight: 700, fontSize: 15.5, mb: 0.75 }}>Customers</Typography>
+          {payments.map((t) => (
+            <ButtonBase
+              key={`pay:${t.refId}`}
+              onClick={() => navigate("/hq/money")}
+              sx={{ display: "flex", gap: 1, alignItems: "baseline", flexWrap: "wrap", justifyContent: "flex-start", textAlign: "left", py: 0.5, width: "100%" }}
+            >
+              <Box component="span" sx={{ fontSize: 14, fontWeight: 650, color: IOS.redText }}>{t.title}</Box>
+              <Box component="span" sx={{ fontSize: 13, color: IOS.secondary }}>{t.detail} · nudge them from Profit &amp; loss</Box>
+            </ButtonBase>
+          ))}
           {success.map((t) => (
             <ButtonBase
               key={`${t.refId}:${t.kind}`}
@@ -1221,6 +1299,7 @@ export default function HqWeek({ reloadKey, onChanged, audiences = null }) {
           ))}
         </Box>
       )}
+      {!audiences && referrals.list?.length > 0 && <ReferralAsks r={referrals} sender={sender} onOpenFacility={setOpenFacility} onLogged={() => setKey((k) => k + 1)} />}
       {groupScript && (
         <EmailPreview
           t={groupScript.t}

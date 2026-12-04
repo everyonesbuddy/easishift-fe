@@ -5,6 +5,7 @@ import api from "./hqApi";
 import { IOS } from "../../theme/ios";
 import { Empty, NotConnected, Section, Stat } from "./HqBits";
 import { ago, errorText, n, pct } from "./hqFormat";
+import { likelyBots } from "./webTraffic";
 
 /** One bar per day; hover shows the number. */
 function DayBars({ rows, valueKey, dateKey, color }) {
@@ -83,6 +84,8 @@ export default function HqWeb({ reloadKey }) {
   const a = data.analytics;
   const s = data.search;
   const signups = a.data?.events?.find((e) => e.eventName === "sign_up")?.eventCount || 0;
+  const bots = a.data ? likelyBots(a.data.pages, a.data.totals) : { pages: [], visitors: 0 };
+  const botPaths = new Set(bots.pages.map((p) => p.path));
 
   return (
     <Box sx={{ display: "grid", gap: 2 }}>
@@ -100,17 +103,26 @@ export default function HqWeb({ reloadKey }) {
             {a.data && (
               <>
                 <Box sx={{ display: "grid", gridTemplateColumns: { xs: "1fr 1fr", md: "repeat(4, 1fr)" }, gap: 1 }}>
-                  <Stat label="Visitors" value={n(a.data.totals.activeUsers)} />
+                  {bots.pages.length ? (
+                    <Stat label="Visitors (people, est.)" value={n(bots.realVisitors)} detail={`${n(a.data.totals.activeUsers)} in Google, ${n(bots.visitors)} likely bots`} />
+                  ) : (
+                    <Stat label="Visitors" value={n(a.data.totals.activeUsers)} />
+                  )}
                   <Stat label="Visits" value={n(a.data.totals.sessions)} />
                   <Stat label="Engaged visits" value={a.data.totals.sessions ? pct(a.data.totals.engagedSessions / a.data.totals.sessions, 0) : "–"} />
                   <Stat label="Sign-ups (website)" value={n(signups)} tone={signups ? IOS.greenText : undefined} />
                 </Box>
+                {bots.pages.length > 0 && (
+                  <Alert severity="info" sx={{ mt: 1 }}>
+                    {bots.pages.map((p) => p.path).join(", ")} had {n(bots.visitors)} visitors who each viewed it once and left, with low engagement site-wide. That&apos;s almost certainly a bot or a monitor, not people, so it&apos;s left out of the visitor count above. To clean it up in Google Analytics, look at that page&apos;s visitors by country, city and browser, then filter out what they share.
+                  </Alert>
+                )}
                 <DayBars rows={a.data.byDay} valueKey="activeUsers" dateKey="date" color={IOS.blue} />
                 <Typography sx={{ fontSize: 12, color: IOS.secondary, mt: 0.5 }}>Visitors per day</Typography>
                 <Box sx={{ display: "grid", gridTemplateColumns: { xs: "1fr", md: "1fr 1fr" }, gap: 3, mt: 2 }}>
                   <Box>
                     <Typography sx={{ fontWeight: 700, fontSize: 14.5, mb: 0.5 }}>Top pages</Typography>
-                    <Table head={["Page", "Views", "Visitors"]} rows={a.data.pages.slice(0, 15).map((p) => [p.pagePath, n(p.screenPageViews), n(p.activeUsers)])} />
+                    <Table head={["Page", "Views", "Visitors"]} rows={a.data.pages.slice(0, 15).map((p) => [botPaths.has(p.pagePath) ? `${p.pagePath} (likely bots)` : p.pagePath, n(p.screenPageViews), n(p.activeUsers)])} />
                   </Box>
                   <Box>
                     <Typography sx={{ fontWeight: 700, fontSize: 14.5, mb: 0.5 }}>Where visitors came from</Typography>

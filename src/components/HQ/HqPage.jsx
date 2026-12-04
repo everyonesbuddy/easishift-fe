@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from "react";
 import { Alert, Box, ButtonBase, MenuItem, TextField, Typography } from "@mui/material";
 import { useNavigate, useParams } from "react-router-dom";
+import { FiChevronDown, FiChevronRight } from "react-icons/fi";
 import api from "./hqApi";
 import { IOS } from "../../theme/ios";
 import { Stat } from "./HqBits";
@@ -26,6 +27,7 @@ import HqGovernment from "./HqGovernment";
 import HqSuccess from "./HqSuccess";
 import HqTeam from "./HqTeam";
 import HqPartners from "./HqPartners";
+import HqPipeline from "./HqPipeline";
 
 const LeadershipPage = (props) => <HqAudience {...props} audiences={["director", "operator"]} />;
 const SchedulersPage = (props) => <HqAudience {...props} audiences={["scheduler"]} />;
@@ -74,10 +76,11 @@ const GROUPS = [
     ink: "#0062CC", // the same color, dark enough for text
     items: [
       { id: "playbook", label: "Ideal customer (ICP)", Comp: HqPlaybookRead, title: "Ideal customer and playbook", sub: "Who we sell to (the buildings and the people in them), why they buy, and how we sell to them." },
+      { id: "pipeline", label: "Pipeline", Comp: HqPipeline, title: "Pipeline", sub: "Every building we're working, by how far it's got: calling, reached someone, setup booked, trial, paying. From what actually happened on calls and emails. Open one to log the next step." },
       { id: "facilities", label: "Groups", Comp: HqFacilities, title: "Groups and their facilities", sub: "Groups at the top (owners and operators, or one building on its own), their facilities under them, and people at either level. Open one to call it, log it and see its history." },
       { id: "people", label: "Contacts (leads)", Comp: HqPeople, title: "Contacts: our leads", sub: "The people at those buildings who decide or schedule, executives first." },
-      { id: "facebook", label: "Facebook groups & people", Comp: HqFacebook, title: "Facebook groups and people", sub: "The groups where our buyers talk, and the people we've met there. Everything here also shows up in This week." },
-      { id: "government", label: "Government bids", Comp: HqGovernment, title: "Government bids", sub: "Every contract listing we find, from any source (Euna, the Georgia registry, Sourcewell, a city's website, SAM.gov every morning), and where we stand on each. Deadlines also show in This week." },
+      { later: true, id: "facebook", label: "Facebook groups & people", Comp: HqFacebook, title: "Facebook groups and people", sub: "The groups where our buyers talk, and the people we've met there. Everything here also shows up in This week." },
+      { later: true, id: "government", label: "Government bids", Comp: HqGovernment, title: "Government bids", sub: "Every contract listing we find, from any source (Euna, the Georgia registry, Sourcewell, a city's website, SAM.gov every morning), and where we stand on each. Deadlines also show in This week." },
     ],
   },
   {
@@ -89,7 +92,7 @@ const GROUPS = [
       { id: "schedulers", label: "To department heads", Comp: SchedulersPage, title: "Campaigns to department heads (our champions)", sub: "The DONs, staffing coordinators and dietary managers who build the schedule and use WiserShifts. Who they are, what we say to them, and each campaign that reaches them: how it runs, its scripts, and this week's count." },
       { id: "leadership", label: "To EDs, admins & owners", Comp: LeadershipPage, title: "Campaigns to executive directors, administrators and owners", sub: "The people who sign off. Reached through their department heads; cold, we ask to be passed to the person who builds the schedule. What we say to them, each campaign, its scripts, and this week's count." },
       { id: "partners", label: "Referral partners", Comp: HqPartners, title: "Referral partners", sub: "Anyone who introduces clients (customers, consultants, coaches, payroll firms…): their codes and signup links, who signed up with each code, months paid, fees due, and the scripts." },
-      { id: "calendar", label: "Content calendar", Comp: CalendarPage, title: "Content calendar", sub: "Every post, video, email and template that campaigns use: ideas, drafts, what's scheduled and what's out." },
+      { later: true, id: "calendar", label: "Content calendar", Comp: CalendarPage, title: "Content calendar", sub: "Every post, video, email and template that campaigns use: ideas, drafts, what's scheduled and what's out." },
       { id: "scoreboard", label: "Campaign scoreboard", Comp: ScoreboardPage, title: "Campaign scoreboard", sub: "Each campaign's weekly target against the last four weeks, every campaign, and the week's schedule." },
     ],
   },
@@ -102,8 +105,8 @@ const GROUPS = [
       { id: "numbers", label: "Funnel: visit to paying", Comp: HqNumbers, title: "Funnel", sub: "How people come in, how far they get from first visit to paying, and where they drop off." },
       { id: "signups", label: "Signups & trials", Comp: HqSignups, title: "Signups and trials", sub: "Who signed up, where they came from and how far they've got." },
       { id: "web", label: "Website traffic & search", Comp: HqWeb, title: "Website traffic and search", sub: "Visitors, pages and sources from Google Analytics, and searches from Search Console." },
-      { id: "email", label: "Email results", Comp: HqEmail, title: "Email results (Klaviyo)", sub: "Our content email: who really clicks, how it lines up with our leads, and who to stop emailing." },
-      { id: "channels", label: "Blog, video & LinkedIn", Comp: HqContent, title: "Blog, video and LinkedIn results", sub: "How what we've published is doing." },
+      { later: true, id: "email", label: "Email results", Comp: HqEmail, title: "Email results (Klaviyo)", sub: "Our content email: who really clicks, how it lines up with our leads, and who to stop emailing." },
+      { later: true, id: "channels", label: "Blog, video & LinkedIn", Comp: HqContent, title: "Blog, video and LinkedIn results", sub: "How what we've published is doing." },
     ],
   },
   {
@@ -132,6 +135,10 @@ const GROUPS = [
   },
 ];
 const ITEMS = GROUPS.flatMap((g) => g.items);
+// Real pages we don't use day to day yet (no data in them, or not our main way to sell right now).
+// They sit under "More" at the bottom of the menu; move one back by removing its `later`.
+const LATER = GROUPS.flatMap((g) => g.items.filter((it) => it.later).map((it) => ({ it, g })));
+const MORE_KEY = "hq.menu.more";
 // Old links keep working.
 const ALIASES = { content: "channels", plays: "week", overall: "week", "content-plan": "calendar" };
 
@@ -145,6 +152,23 @@ export default function HqPage() {
   const reload = useCallback(() => setReloadKey((k) => k + 1), []);
   const current = ITEMS.find((t) => t.id === (ALIASES[tab] || tab)) || ITEMS[0];
   const currentGroup = GROUPS.find((g) => g.items.includes(current));
+  const [moreOpen, setMoreOpen] = useState(() => {
+    try {
+      return localStorage.getItem(MORE_KEY) === "1";
+    } catch {
+      return false;
+    }
+  });
+  const showMore = moreOpen || Boolean(current.later);
+  const toggleMore = () => {
+    const next = !showMore;
+    setMoreOpen(next);
+    try {
+      localStorage.setItem(MORE_KEY, next ? "1" : "0");
+    } catch {
+      // the menu still works without remembering
+    }
+  };
 
   useEffect(() => {
     if (current.id !== "week") return;
@@ -175,7 +199,7 @@ export default function HqPage() {
               </Box>
             )}
             {g.note && <Typography sx={{ px: 2.5, pl: 4, fontSize: 11.5, color: IOS.tertiary, lineHeight: 1.3, mb: 0.5 }}>{g.note}</Typography>}
-            {g.items.map((it) => {
+            {g.items.filter((it) => !it.later).map((it) => {
               const active = it.id === current.id;
               return (
                 <ButtonBase
@@ -203,6 +227,26 @@ export default function HqPage() {
             })}
           </Box>
         ))}
+        {/* Pages we're not using day to day yet: out of the way, one click to open */}
+        <Box sx={{ mt: 0.5, borderTop: `1px solid ${IOS.separator}`, pt: 1 }}>
+          <ButtonBase onClick={toggleMore} aria-expanded={showMore} sx={{ display: "flex", alignItems: "center", gap: 0.5, width: "calc(100% - 16px)", mx: 1, px: 1.5, py: 0.75, borderRadius: "8px", fontSize: 13, fontWeight: 650, color: IOS.secondary, justifyContent: "flex-start" }}>
+            {showMore ? <FiChevronDown size={14} /> : <FiChevronRight size={14} />} More ({LATER.length})
+          </ButtonBase>
+          {showMore &&
+            LATER.map(({ it, g }) => {
+              const active = it.id === current.id;
+              return (
+                <ButtonBase
+                  key={it.id}
+                  onClick={() => navigate(`/hq/${it.id}`)}
+                  sx={{ display: "block", textAlign: "left", width: "calc(100% - 16px)", mx: 1, px: 1.5, py: 0.7, borderRadius: "8px", fontSize: 13.5, fontWeight: active ? 700 : 500, color: active ? IOS.ink : IOS.secondary, bgcolor: active ? `${g.color}1F` : "transparent", "&:hover": { bgcolor: `${g.color}14` } }}
+                >
+                  {it.label}
+                  <Box component="span" sx={{ display: "block", fontSize: 11, color: g.ink, fontWeight: 600 }}>{g.label}</Box>
+                </ButtonBase>
+              );
+            })}
+        </Box>
       </Box>
 
       <Box sx={{ flex: 1, minWidth: 0, px: { xs: 2, md: 3.5 }, pt: 3, pb: 8, maxWidth: 1400 }}>
@@ -212,7 +256,16 @@ export default function HqPage() {
             <MenuItem key={`h-${g.label || "top"}`} disabled sx={{ fontSize: 12, fontWeight: 700, opacity: "1 !important", color: g.ink || IOS.tertiary }}>
               {(g.label || "Home").toUpperCase()}
             </MenuItem>,
-            ...g.items.map((it) => (
+            ...g.items.filter((it) => !it.later).map((it) => (
+              <MenuItem key={it.id} value={it.id}>
+                {it.label}
+              </MenuItem>
+            )),
+          ]).concat([
+            <MenuItem key="h-more" disabled sx={{ fontSize: 12, fontWeight: 700, opacity: "1 !important", color: IOS.tertiary }}>
+              MORE
+            </MenuItem>,
+            ...LATER.map(({ it }) => (
               <MenuItem key={it.id} value={it.id}>
                 {it.label}
               </MenuItem>

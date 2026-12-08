@@ -236,7 +236,7 @@ export default function Home() {
             // Phones: the text covers the whole photo, so darken all of it.
             backgroundImage: {
               xs: `linear-gradient(rgba(15,23,42,0.86), rgba(15,23,42,0.86)), url("${heroImage}")`,
-              md: `linear-gradient(90deg, rgba(15,23,42,0.94) 0%, rgba(15,23,42,0.84) 25%, rgba(15,23,42,0.42) 52%, rgba(15,23,42,0.12) 100%), url("${heroImage}")`,
+              md: `linear-gradient(90deg, rgba(15,23,42,0.95) 0%, rgba(15,23,42,0.9) 34%, rgba(15,23,42,0.55) 58%, rgba(15,23,42,0.15) 100%), url("${heroImage}")`,
             },
             backgroundSize: "cover",
             backgroundPosition: "center",

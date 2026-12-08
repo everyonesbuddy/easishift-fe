@@ -86,6 +86,8 @@ export default function SignupTenant() {
   const [referralCode, setReferralCode] = useState(() => codeFromLink(searchParams));
   // { code, valid, partner, offer } once checked; null while typing.
   const [codeCheck, setCodeCheck] = useState(null);
+  // From the pricing page: ?communities=6 (2 or more = a group).
+  const askedCommunities = Math.min(500, Math.max(0, parseInt(searchParams.get("communities") || "0", 10) || 0));
   const [form, setForm] = useState({
     name: "",
     facilityName: "",
@@ -95,8 +97,8 @@ export default function SignupTenant() {
     heardAbout: "",
     // "1" or "2+": how many communities they run. 2 or more starts a group.
     // Arrived from the group leaders' page: probably runs several.
-    scale: roleFromLanding(getFirstTouch()) === "regional" ? "group" : "",
-    communities: "",
+    scale: askedCommunities > 1 || roleFromLanding(getFirstTouch()) === "regional" ? "group" : askedCommunities === 1 ? "one" : "",
+    communities: askedCommunities > 1 ? String(askedCommunities) : "",
     groupName: "",
   });
   const isGroup = form.scale === "group";

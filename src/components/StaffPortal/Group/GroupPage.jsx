@@ -653,11 +653,22 @@ function Billing({ group, onChanged }) {
   const [interval, setInterval] = useState("month");
   const [busy, setBusy] = useState(false);
   const paying = ["active", "trialing", "past_due"].includes(b.status);
+  // How many communities to pay for: what they said they run, never fewer than they have.
+  const min = Math.max(1, b.communities || group.totalBuildings || 1);
+  const [count, setCount] = useState(Math.max(min, b.plannedCommunities || 0));
+  const n = Math.max(min, Math.min(500, Number(count) || min));
+  const off = b.tiers.reduce((o, t) => (n >= t.from ? t.off : o), 0);
+  const priceFor = (q) => {
+    const list = q[interval].listEach;
+    const each = Math.round((list * (1 - off)) / 100) * 100;
+    return { each, listEach: list, off, total: each * n, buildings: n };
+  };
+  const trial = b.trialDays?.[interval] || 0;
 
   const checkout = async (plan) => {
     setBusy(true);
     try {
-      const r = await api.post("/groups/billing/checkout", { plan, interval });
+      const r = await api.post("/groups/billing/checkout", { plan, interval, communities: n });
       window.location.assign(r.data.url);
     } catch (err) {
       toast.error(errText(err, "Couldn't start checkout"));
@@ -704,13 +715,28 @@ function Billing({ group, onChanged }) {
         ) : (
           <Typography sx={{ fontSize: 14, color: IOS.secondary, mb: 2 }}>Not set up yet. Communities that pay on their own keep doing so until they're moved over.</Typography>
         )}
-        <ToggleButtonGroup exclusive size="small" value={interval} onChange={(_, v) => v && setInterval(v)} sx={{ mb: 2 }}>
-          <ToggleButton value="month">Monthly</ToggleButton>
-          <ToggleButton value="year">Yearly</ToggleButton>
-        </ToggleButtonGroup>
+        <Box sx={{ display: "flex", gap: 2, alignItems: "center", flexWrap: "wrap", mb: 2 }}>
+          {!paying && (
+            <TextField
+              label="Communities to pay for"
+              type="number"
+              size="small"
+              value={count}
+              onChange={(e) => setCount(e.target.value)}
+              onBlur={() => setCount(n)}
+              inputProps={{ min, max: 500 }}
+              helperText={min > 1 ? `At least the ${min} in your group` : "Set up the rest whenever you're ready"}
+              sx={{ width: 220 }}
+            />
+          )}
+          <ToggleButtonGroup exclusive size="small" value={interval} onChange={(_, v) => v && setInterval(v)}>
+            <ToggleButton value="month">Monthly</ToggleButton>
+            <ToggleButton value="year">Yearly</ToggleButton>
+          </ToggleButtonGroup>
+        </Box>
         <Box sx={{ display: "grid", gridTemplateColumns: { xs: "1fr", md: "repeat(3, minmax(0, 1fr))" }, gap: 1.5 }}>
           {b.quotes.map((q) => {
-            const quote = q[interval];
+            const quote = paying ? q[interval] : priceFor(q);
             const current = paying && b.plan === q.plan && b.interval === interval;
             return (
               <Box key={q.plan} sx={{ p: 2, borderRadius: IOS.radius.cell, border: `1px solid ${current ? IOS.blue : IOS.separator}` }}>
@@ -723,7 +749,7 @@ function Billing({ group, onChanged }) {
                 </Typography>
                 {!paying && (
                   <Button variant="contained" fullWidth sx={{ mt: 1.5 }} disabled={busy} onClick={() => checkout(q.plan)}>
-                    Choose {PLAN_LABEL[q.plan]}
+                    {trial ? `Start ${trial}-day trial` : `Choose ${PLAN_LABEL[q.plan]}`}
                   </Button>
                 )}
                 {current && <Typography sx={{ mt: 1.5, fontSize: 13, fontWeight: 600, color: IOS.blue }}>Your plan</Typography>}
@@ -731,7 +757,13 @@ function Billing({ group, onChanged }) {
             );
           })}
         </Box>
-        {paying && <Typography sx={{ fontSize: 13, color: IOS.secondary, mt: 1.5 }}>To change plans, use Cards and invoices or contact us.</Typography>}
+        {paying ? (
+          <Typography sx={{ fontSize: 13, color: IOS.secondary, mt: 1.5 }}>To change plans, use Cards and invoices or contact us.</Typography>
+        ) : (
+          <Typography sx={{ fontSize: 13, color: IOS.secondary, mt: 1.5 }}>
+            {trial ? `Card on file, nothing charged for ${trial} days. ` : ""}Every community gets the plan right away; add the rest from Communities. Adding more than you pay for raises the invoice automatically.
+          </Typography>
+        )}
       </Section>
 
       <Section title="Monday group email" note="Every Monday at 7 a.m., group owners and admins get one email: every community's week, overtime coming, staffing against target and what needs attention.">

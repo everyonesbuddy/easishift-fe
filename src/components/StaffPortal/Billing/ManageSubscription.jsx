@@ -219,6 +219,20 @@ export default function ManageSubscription() {
         One price per facility. Viewers are always free.
       </Typography>
 
+      {session?.groupId && ["group_owner", "group_admin"].includes(session?.groupRole) && (
+        <Alert
+          severity="success"
+          sx={{ mb: 2 }}
+          action={
+            <Button size="small" variant="contained" onClick={() => navigate("/group?tab=billing")}>
+              Pay for the group
+            </Button>
+          }
+        >
+          This community is part of a group. Pay for every community on one invoice, with a volume discount from 3, from your group's billing.
+        </Alert>
+      )}
+
       {!session?.groupId && can("tenant.settings") && (
         <Alert
           severity="info"

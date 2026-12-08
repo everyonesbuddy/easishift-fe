@@ -76,6 +76,8 @@ const LINKS = {
   "directors page": "https://wisershifts.com/for/directors",
   "signup link": "https://wisershifts.com/signup",
   "operators link": "https://wisershifts.com/for/operators",
+  "demo link": "https://calendly.com/wisershifts-info/30min",
+  "pricing link": "https://wisershifts.com/pricing",
 };
 /** Fill a script's placeholders, written as {First name} or [first name]. */
 function fillScript(text, { firstName, facility, sender, role }) {
@@ -85,6 +87,7 @@ function fillScript(text, { firstName, facility, sender, role }) {
   if (!firstName && role) out = out.replace(new RegExp(`(reach|speak (?:to|with)|for|calling) ${tag("first ?name|firstname|name").source}`, "gi"), `$1 your ${role}`);
   out = out
     .replace(tag("first ?name|firstname|name"), firstName || "there")
+    .replace(tag("group|group name|company"), facility || "your group")
     .replace(tag("building|facility|community|building name|facility name|community name"), facility || "your building")
     .replace(tag("your name|my name|sender"), sender || "");
   for (const [k, url] of Object.entries(LINKS)) out = out.replace(tag(k.replace(/[-]/g, "\\-")), url);

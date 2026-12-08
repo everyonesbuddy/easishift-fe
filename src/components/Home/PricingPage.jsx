@@ -6,12 +6,14 @@ import {
   Chip,
   Container,
   Divider,
+  MenuItem,
   Stack,
+  TextField,
   Typography,
 } from "@mui/material";
 import { useState } from "react";
 import { FiArrowRight, FiCheck } from "react-icons/fi";
-import { Link as RouterLink } from "react-router-dom";
+import { Link as RouterLink, useNavigate } from "react-router-dom";
 import Footer from "../Shared/Footer";
 
 const NAVBAR_HEIGHT = 80;
@@ -313,18 +315,35 @@ const PriceCard = ({ plan, isYearly }) => {
   );
 };
 
-// Mirrors VOLUME_TIERS in the backend (config/groups.js).
+// Mirrors VOLUME_TIERS and PLAN_PRICES in the backend (config/groups.js, config/plans.js).
 const TIERS = [
-  { label: "1–2 communities", off: 0 },
-  { label: "3–5 communities", off: 0.05 },
-  { label: "6–10 communities", off: 0.1 },
-  { label: "11 or more", off: 0.15 },
+  { from: 1, off: 0 },
+  { from: 3, off: 0.05 },
+  { from: 6, off: 0.1 },
+  { from: 11, off: 0.15 },
 ];
-const GROWTH_MONTH = 800;
+const GROUP_PLANS = [
+  { key: "starter", label: "Starter", staff: 50, month: 500, year: 4800 },
+  { key: "growth", label: "Growth", staff: 100, month: 800, year: 7700 },
+  { key: "premium", label: "Premium", staff: 150, month: 1000, year: 9600 },
+];
+const discountFor = (n) => TIERS.reduce((off, t) => (n >= t.from ? t.off : off), 0);
+const usd = (n) => `$${Math.round(n).toLocaleString()}`;
 
-/** Volume pricing for groups, with a worked example. */
-function GroupPricing() {
-  const each = Math.round(GROWTH_MONTH * 0.9);
+/** Price a group yourself, then start it: signup sets up the group, checkout is in the app. */
+function GroupPricing({ cycle }) {
+  const navigate = useNavigate();
+  const [count, setCount] = useState(6);
+  const [planKey, setPlanKey] = useState("growth");
+  const n = Math.max(2, Math.min(500, Number(count) || 2));
+  const plan = GROUP_PLANS.find((p) => p.key === planKey);
+  const interval = cycle === "yearly" ? "year" : "month";
+  const off = discountFor(n);
+  const list = plan[interval];
+  const each = Math.round(list * (1 - off));
+  const per = interval === "year" ? "/yr" : "/mo";
+  const trialDays = interval === "year" ? 30 : 7;
+
   return (
     <Box
       sx={{
@@ -334,7 +353,7 @@ function GroupPricing() {
         border: "1px solid rgba(37,99,235,0.2)",
         background: "linear-gradient(110deg, #F8FAFC 0%, #EFF6FF 100%)",
         display: "grid",
-        gridTemplateColumns: { xs: "1fr", md: "1.1fr 0.9fr" },
+        gridTemplateColumns: { xs: "1fr", md: "1fr 1fr" },
         gap: { xs: 3, md: 5 },
         alignItems: "center",
       }}
@@ -347,38 +366,62 @@ function GroupPricing() {
           Several communities, one invoice.
         </Typography>
         <Typography sx={{ color: "text.secondary", mt: 1, lineHeight: 1.6 }}>
-          Each community is on the plan that fits its staff, priced per community, less the more you run. Every group gets the
-          group overview, the float pool across buildings, overtime counted across buildings, the Monday group email and one
+          Priced per community, less the more you run: 5% off each from 3 communities, 10% from 6, 15% from 11. Every group gets
+          the group overview, the float pool across buildings, overtime counted across buildings, the Monday group email and one
           login for your leadership team.
         </Typography>
-        <Typography sx={{ mt: 1.5, fontWeight: 700 }}>
-          Example: 6 communities on Growth = 6 × ${each.toLocaleString()} = ${(each * 6).toLocaleString()}/month, instead of $
-          {(GROWTH_MONTH * 6).toLocaleString()}.
+        <Typography sx={{ color: "text.secondary", mt: 1.5, lineHeight: 1.6 }}>
+          Start it yourself: sign up as a group, add your communities, and pay from your group's billing with a {trialDays}-day
+          trial. Rather see it first?{" "}
+          <Box component="a" href="https://calendly.com/wisershifts-info/30min" target="_blank" rel="noopener noreferrer" sx={{ color: "#2563EB", fontWeight: 700 }}>
+            Book 30 minutes with your buildings
+          </Box>
+          .
         </Typography>
+      </Box>
+
+      <Box sx={{ bgcolor: "#fff", borderRadius: 3, border: "1px solid rgba(15,23,42,0.08)", p: { xs: 2, md: 2.5 }, display: "grid", gap: 2 }}>
+        <Box sx={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 1.5 }}>
+          <TextField
+            label="Communities"
+            type="number"
+            size="small"
+            value={count}
+            onChange={(e) => setCount(e.target.value)}
+            onBlur={() => setCount(n)}
+            inputProps={{ min: 2, max: 500 }}
+          />
+          <TextField select label="Plan" size="small" value={planKey} onChange={(e) => setPlanKey(e.target.value)}>
+            {GROUP_PLANS.map((p) => (
+              <MenuItem key={p.key} value={p.key}>
+                {p.label} (up to {p.staff} staff each)
+              </MenuItem>
+            ))}
+          </TextField>
+        </Box>
+        <Box>
+          <Typography sx={{ fontWeight: 900, fontSize: "2.2rem", letterSpacing: "-0.02em", fontVariantNumeric: "tabular-nums" }}>
+            {usd(each * n)}
+            <Typography component="span" sx={{ fontWeight: 700, color: "text.secondary", fontSize: "1rem" }}>
+              {per}
+            </Typography>
+          </Typography>
+          <Typography sx={{ color: "text.secondary", fontVariantNumeric: "tabular-nums" }}>
+            {n} × {usd(each)}
+            {off ? ` (${Math.round(off * 100)}% off ${usd(list)})` : ""}, one invoice
+          </Typography>
+        </Box>
         <Button
-          component="a"
-          href="https://calendly.com/wisershifts-info/30min"
-          target="_blank"
-          rel="noopener noreferrer"
           variant="contained"
           endIcon={<FiArrowRight />}
-          sx={{ mt: 2.5, borderRadius: 999, fontWeight: 800, textTransform: "none", px: 3, py: 1.2 }}
+          onClick={() => navigate(`/signup-tenant?communities=${n}`)}
+          sx={{ borderRadius: 999, fontWeight: 800, textTransform: "none", py: 1.2 }}
         >
-          Talk to us about your group
+          Start your group: {trialDays}-day free trial
         </Button>
-      </Box>
-      <Box sx={{ bgcolor: "#fff", borderRadius: 3, border: "1px solid rgba(15,23,42,0.08)", overflow: "hidden" }}>
-        {TIERS.map((t, i) => (
-          <Box
-            key={t.label}
-            sx={{ display: "flex", justifyContent: "space-between", px: 2.5, py: 1.75, borderTop: i ? "1px solid rgba(15,23,42,0.06)" : "none" }}
-          >
-            <Typography sx={{ fontWeight: 700 }}>{t.label}</Typography>
-            <Typography sx={{ fontWeight: 800, color: t.off ? "#16A34A" : "text.secondary" }}>
-              {t.off ? `${Math.round(t.off * 100)}% off each` : "List price"}
-            </Typography>
-          </Box>
-        ))}
+        <Typography sx={{ fontSize: 13, color: "text.secondary" }}>
+          Running more than 20? <Box component="a" href="https://calendly.com/wisershifts-info/30min" target="_blank" rel="noopener noreferrer" sx={{ color: "#2563EB", fontWeight: 700 }}>Talk to us</Box> about Enterprise.
+        </Typography>
       </Box>
     </Box>
   );
@@ -487,7 +530,7 @@ export default function PricingPage() {
             ))}
           </Box>
 
-          <GroupPricing />
+          <GroupPricing cycle={billingCycle} />
 
           <Box
             sx={{

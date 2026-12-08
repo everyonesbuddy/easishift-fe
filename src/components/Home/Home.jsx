@@ -29,6 +29,9 @@ import {
   FiAward,
   FiMail,
   FiTrendingDown,
+  FiGrid,
+  FiShare2,
+  FiCopy,
 } from "react-icons/fi";
 
 import heroImage from "../../assets/images/wisershifts-hero-visual.png";
@@ -38,6 +41,7 @@ import ripplingLogo from "../../assets/images/rippling.png";
 import Footer from "../Shared/Footer";
 import RoleShowcase from "./RoleShowcase";
 import { DEMO_URL, FAQ, NOT_AN_AGENCY } from "./roleContent";
+import { FloatMock, GroupOverviewMock } from "./ProductMocks";
 
 const NAVBAR_HEIGHT = 80;
 
@@ -68,17 +72,50 @@ const STEPS = [
 ];
 
 const BEFORE = [
-  "Excel files and paper on the wall",
-  "Group texts nobody can scroll back through",
-  "\u201cI didn\u2019t know I was on.\u201d",
-  "Your Sunday spent rebuilding next week",
+  "A spreadsheet per building, and a call to each administrator to see how the week looks",
+  "Overtime found on payroll, after it's paid",
+  "An agency called while a sister building had someone free",
+  "A different setup, login and invoice at every building",
 ];
 
 const AFTER = [
-  "One schedule, built in minutes",
-  "Sent to everyone in one click",
-  "Each person sees their shifts on their phone",
-  "Next week starts from this week",
+  "Every building's week on one screen, worst first",
+  "Overtime caught before it's worked, even across buildings",
+  "Open shifts offered to your own staff at sister buildings first",
+  "One login and one invoice for the whole group",
+];
+
+const GROUP_POINTS = [
+  {
+    icon: <FiGrid size={21} />,
+    title: "The group overview",
+    text: "Today's coverage, call-outs, overtime coming, staff hours per resident per day against target and labor cost, for every building, with a short list of what needs you.",
+  },
+  {
+    icon: <FiShare2 size={21} />,
+    title: "A float pool across buildings",
+    text: "When a building can't cover a shift, its scheduler offers it to staff at your other buildings who said they'll float. Your people, before any agency.",
+  },
+  {
+    icon: <FiClock size={21} />,
+    title: "Overtime no single building sees",
+    text: "Hours add up across every building, so someone working at two of them is flagged before they go over 40.",
+  },
+  {
+    icon: <FiMail size={21} />,
+    title: "One Monday email for the group",
+    text: "Every building's week in one email to you and your leadership team.",
+  },
+  {
+    icon: <FiCopy size={21} />,
+    title: "Same standards everywhere",
+    text: "Copy roles, shift times, weekly needs and pay rates from a building that runs well to the rest, or to the one you just bought.",
+  },
+  {
+    icon: <FiUsers size={21} />,
+    title: "The right access for each leader",
+    text: "Your COO sees everything. A regional sees their buildings. Each administrator runs their own building and team.",
+  },
 ];
 
 const Section = ({ children, sx }) => (
@@ -245,7 +282,7 @@ export default function Home() {
                       bgcolor: "#60A5FA",
                     }}
                   />
-                  Software for 24/7 care teams
+                  For senior living groups
                 </Typography>
                 <Typography
                   component="h1"
@@ -263,7 +300,7 @@ export default function Home() {
                     },
                   }}
                 >
-                  Scheduling and time tracking for 24/7 care teams.
+                  Every building's staffing, on one screen.
                 </Typography>
                 <Typography
                   sx={{
@@ -274,9 +311,11 @@ export default function Home() {
                     mt: 3,
                   }}
                 >
-                  For senior living, nursing homes, group homes, behavioral
-                  health and hospice. Build and send the week in minutes, fill
-                  call-outs by text, and see overtime before payroll does.
+                  Scheduling and labor for groups running 2 to 20 senior living
+                  and skilled nursing communities. Each building runs its own
+                  week; you see coverage, overtime and staffing against target
+                  across all of them, share staff between buildings, and pay one
+                  invoice.
                 </Typography>
                 <Stack
                   direction={{ xs: "column", sm: "row" }}
@@ -286,8 +325,11 @@ export default function Home() {
                   <Button
                     variant="contained"
                     size="large"
+                    component="a"
+                    href={DEMO_URL}
+                    target="_blank"
+                    rel="noopener noreferrer"
                     endIcon={<FiArrowRight />}
-                    onClick={() => navigate("/signup-tenant")}
                     sx={{
                       minHeight: 54,
                       px: 3.2,
@@ -301,16 +343,12 @@ export default function Home() {
                       "&:hover": { bgcolor: "#3B82F6" },
                     }}
                   >
-                    Start free
+                    See it with your buildings
                   </Button>
                   <Button
                     variant="outlined"
                     size="large"
-                    component="a"
-                    href={DEMO_URL}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    startIcon={<FiCalendar />}
+                    onClick={() => navigate("/signup-tenant")}
                     sx={{
                       minHeight: 54,
                       px: 3.2,
@@ -327,7 +365,7 @@ export default function Home() {
                       },
                     }}
                   >
-                    Book a demo
+                    Start free
                   </Button>
                 </Stack>
                 <Typography
@@ -338,7 +376,8 @@ export default function Home() {
                     maxWidth: 480,
                   }}
                 >
-                  Free for one scheduler and up to 15 staff. {NOT_AN_AGENCY}
+                  A 30-minute call with your numbers. Running one community?
+                  Start free. {NOT_AN_AGENCY}
                 </Typography>
                 <Box sx={{ mt: 5 }}>
                   <Typography
@@ -351,7 +390,7 @@ export default function Home() {
                       mb: 1.5,
                     }}
                   >
-                    Made for 24/7 care teams
+                    Also used by 24/7 care teams in
                   </Typography>
                   <Box
                     sx={{
@@ -419,10 +458,46 @@ export default function Home() {
         </Box>
 
         <Container maxWidth="xl" sx={{ px: { xs: 2.5, sm: 4, lg: 5 } }}>
+
+          <Section sx={{ scrollMarginTop: `${NAVBAR_HEIGHT}px` }}>
+            <Box id="groups" sx={{ scrollMarginTop: `${NAVBAR_HEIGHT + 24}px` }}>
+              <SectionTitle
+                eyebrow="For COOs and VPs of operations"
+                title="Run every building from one Monday morning view."
+                subtitle="Each administrator still builds and sends their own week. You see all of it, worst first, and fix the problem before it becomes overtime, an agency bill or a survey finding."
+              />
+            </Box>
+            <Box
+              sx={{
+                display: "grid",
+                gridTemplateColumns: { xs: "1fr", md: "1.05fr 0.95fr" },
+                gap: { xs: 4, md: 6 },
+                alignItems: "center",
+                maxWidth: 1180,
+                mx: "auto",
+              }}
+            >
+              <Box sx={{ display: "grid", gap: 2 }}>
+                <GroupOverviewMock />
+                <Box sx={{ ml: { md: 8 } }}>
+                  <FloatMock />
+                </Box>
+              </Box>
+              <Box sx={{ display: "grid", gap: { xs: 3, md: 3.5 } }}>
+                {GROUP_POINTS.map((p) => (
+                  <Feature key={p.title} icon={p.icon} title={p.title} text={p.text} />
+                ))}
+              </Box>
+            </Box>
+            <Typography sx={{ textAlign: "center", color: "#667085", fontSize: "0.85rem", mt: 3 }}>
+              Example data.
+            </Typography>
+          </Section>
+
           <Card
             variant="outlined"
             sx={{
-              mt: { xs: 4, md: 5 },
+              mt: 0, mb: { xs: 7, md: 10 },
               borderRadius: "20px",
               borderColor: "#E4E7EC",
               overflow: "hidden",
@@ -497,12 +572,12 @@ export default function Home() {
             </CardContent>
           </Card>
 
-          <Section sx={{ scrollMarginTop: `${NAVBAR_HEIGHT}px` }}>
+          <Section sx={{ pt: 0, scrollMarginTop: `${NAVBAR_HEIGHT}px` }}>
             <Box id="roles" sx={{ scrollMarginTop: `${NAVBAR_HEIGHT + 24}px` }}>
               <SectionTitle
-                eyebrow="Built for your role"
-                title="One schedule. What each person needs from it."
-                subtitle="Schedulers get the week out. Directors and administrators keep it on budget. Regional teams see every building's numbers on Monday."
+                eyebrow="Built for every level"
+                title="One system, from the COO to the scheduler."
+                subtitle="Leadership sees every building. Administrators and directors keep their building on budget. Schedulers get the week out and keep it covered."
               />
             </Box>
             <RoleShowcase />
@@ -511,8 +586,8 @@ export default function Home() {
           <Section sx={{ pt: 0 }}>
             <SectionTitle
               eyebrow="Sound familiar?"
-              title="Scheduling shouldn't eat your weekend."
-              subtitle="Most care schedules still live in a spreadsheet and a group chat. WiserShifts replaces both."
+              title="Running several buildings shouldn't mean flying blind."
+              subtitle="Most groups still find out how the week went from a spreadsheet, a phone call and the payroll report."
             />
             <Box
               sx={{
@@ -658,8 +733,8 @@ export default function Home() {
           <Section sx={{ pt: 0 }}>
             <SectionTitle
               eyebrow="What's inside"
-              title="Less chasing. Fewer surprises."
-              subtitle="Everything you need to get the week out and keep it covered, and to run the building on your own team."
+              title="And everything each building needs."
+              subtitle="What your schedulers and administrators use every day to get the week out, keep it covered and run on your own team."
             />
             <Box
               sx={{
@@ -934,7 +1009,7 @@ export default function Home() {
                       fontSize: { xs: "1.8rem", md: "2.35rem" },
                     }}
                   >
-                    Get next week's schedule out tonight.
+                    See your whole group on one screen.
                   </Typography>
                   <Typography
                     sx={{
@@ -944,16 +1019,19 @@ export default function Home() {
                       lineHeight: 1.55,
                     }}
                   >
-                    Start free with one scheduler and up to 15 staff. Add your
-                    team, build the week and send it. Running several buildings?
-                    Book a demo and we'll set each one up with you.
+                    A 30-minute call: we'll show the group overview with buildings
+                    like yours and set your group up with you. Running one
+                    community? Start free with one scheduler and up to 15 staff.
                   </Typography>
                 </Box>
                 <Stack direction={{ xs: "column", sm: "row" }} spacing={1.25}>
                   <Button
                     variant="contained"
                     endIcon={<FiArrowRight />}
-                    onClick={() => navigate("/signup-tenant")}
+                    component="a"
+                    href={DEMO_URL}
+                    target="_blank"
+                    rel="noopener noreferrer"
                     sx={{
                       minHeight: 50,
                       px: 2.75,
@@ -966,15 +1044,11 @@ export default function Home() {
                       "&:hover": { bgcolor: "#3B82F6" },
                     }}
                   >
-                    Start free
+                    Book a demo
                   </Button>
                   <Button
                     variant="outlined"
-                    startIcon={<FiCalendar />}
-                    component="a"
-                    href={DEMO_URL}
-                    target="_blank"
-                    rel="noopener noreferrer"
+                    onClick={() => navigate("/signup-tenant")}
                     sx={{
                       minHeight: 50,
                       px: 2.75,
@@ -990,7 +1064,7 @@ export default function Home() {
                       },
                     }}
                   >
-                    Book a demo
+                    Start free
                   </Button>
                 </Stack>
               </Box>

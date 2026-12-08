@@ -683,6 +683,29 @@ function Billing({ group, onChanged }) {
   const [interval, setInterval] = useState(b.interval || "month");
   const [busy, setBusy] = useState(false);
   const [confirm, setConfirm] = useState(null); // { community, plan, before, after }
+  const [move, setMove] = useState(null); // { community, preview?, error? }
+  const openMove = async (community) => {
+    setMove({ community });
+    try {
+      const r = await api.get("/groups/billing/move-preview", { params: { tenantId: community._id } });
+      setMove({ community, preview: r.data });
+    } catch (err) {
+      setMove({ community, error: errText(err, "Couldn't check its subscription") });
+    }
+  };
+  const runMove = async () => {
+    setBusy(true);
+    try {
+      await api.post("/groups/billing/move", { tenantId: move.community._id });
+      toast.success(`${move.community.name} is on the group invoice now.`);
+      setMove(null);
+      onChanged();
+    } catch (err) {
+      toast.error(errText(err, "Couldn't move it"), { autoClose: 9000 });
+    } finally {
+      setBusy(false);
+    }
+  };
   const onInvoice = b.communities.filter((c) => !c.paysOnItsOwn);
   const quote = priceLines(onInvoice.map((c) => c.plan), b.plans, b.tiers, interval);
   const trial = b.trialDays?.[interval] || 0;
@@ -797,7 +820,14 @@ function Billing({ group, onChanged }) {
                   <tr key={c._id}>
                     <td>
                       <Typography sx={{ fontWeight: 650, fontSize: 14 }}>{c.name}</Typography>
-                      {c.paysOnItsOwn && <Typography sx={{ fontSize: 12, color: IOS.orangeText }}>Pays on its own. Contact us to move it onto the group invoice.</Typography>}
+                      {c.paysOnItsOwn && (
+                        <Box sx={{ display: "flex", alignItems: "center", gap: 1, flexWrap: "wrap" }}>
+                          <Typography sx={{ fontSize: 12, color: IOS.orangeText }}>Pays on its own.</Typography>
+                          <Button size="small" onClick={() => openMove(c)} sx={{ p: 0, minWidth: 0, fontWeight: 700 }}>
+                            Move to group invoice
+                          </Button>
+                        </Box>
+                      )}
                       {over && <Typography sx={{ fontSize: 12, color: IOS.redText }}>Over {PLAN_LABEL[c.plan]}'s {limitOf(c.plan)} staff: move it to {PLAN_LABEL[c.suggested]}.</Typography>}
                       {roomy && c.activeStaff > 0 && <Typography sx={{ fontSize: 12, color: IOS.secondary }}>{PLAN_LABEL[c.suggested]} would fit its {c.activeStaff} staff.</Typography>}
                     </td>
@@ -841,10 +871,16 @@ function Billing({ group, onChanged }) {
               <Typography component="span" sx={{ fontSize: 15, color: IOS.secondary, fontWeight: 600 }}>{` per ${per}`}</Typography>
             </Typography>
           </Box>
-          {!paying && (
-            <Button variant="contained" size="large" disabled={busy || !onInvoice.length} onClick={checkout}>
-              {trial ? `Start ${trial}-day trial` : "Continue to payment"}
-            </Button>
+          {!paying && b.communities.some((c) => c.paysOnItsOwn) ? (
+            <Typography sx={{ fontSize: 13.5, color: IOS.orangeText, maxWidth: 360 }}>
+              {b.communities.filter((c) => c.paysOnItsOwn).map((c) => c.name).join(", ")} already pays: move it onto the group invoice above, and the rest join that same invoice.
+            </Typography>
+          ) : (
+            !paying && (
+              <Button variant="contained" size="large" disabled={busy || !onInvoice.length} onClick={checkout}>
+                {trial ? `Start ${trial}-day trial` : "Continue to payment"}
+              </Button>
+            )
           )}
         </Box>
         {!paying && (
@@ -871,6 +907,45 @@ function Billing({ group, onChanged }) {
           <Button onClick={() => setConfirm(null)}>Cancel</Button>
           <Button variant="contained" disabled={busy} onClick={() => savePlan(confirm.community, confirm.plan)}>
             Change plan
+          </Button>
+        </DialogActions>
+      </Dialog>
+
+      <Dialog open={Boolean(move)} onClose={() => !busy && setMove(null)} fullWidth maxWidth="sm">
+        <DialogTitle>Move {move?.community.name} onto the group invoice</DialogTitle>
+        <DialogContent sx={{ display: "grid", gap: 1.5 }}>
+          {!move?.preview && !move?.error && <CircularProgress size={22} />}
+          {move?.error && <Alert severity="warning">{move.error}</Alert>}
+          {move?.preview && (() => {
+            const p = move.preview;
+            const per = p.interval === "year" ? "year" : "month";
+            const date = p.nextBillingDate ? new Date(p.nextBillingDate).toLocaleDateString(undefined, { month: "long", day: "numeric", year: "numeric" }) : null;
+            return (
+              <>
+                <Typography>
+                  Its own subscription becomes the group's: <strong>same card, same billing date{date ? ` (${date})` : ""}</strong>, still billed {per === "year" ? "yearly" : "monthly"}. It keeps its {PLAN_LABEL[p.community.plan] || ""} plan, and every community in the group goes on the same invoice at its plan.
+                </Typography>
+                <Box sx={{ bgcolor: IOS.canvas, borderRadius: IOS.radius.cell, p: 1.5, ...num }}>
+                  <Typography sx={{ fontSize: 14 }}>Now: {money(p.current.amount / 100)} per {per}, for {move.community.name} only</Typography>
+                  <Typography sx={{ fontSize: 14, fontWeight: 700, mt: 0.5 }}>
+                    After: {money(p.next.total / 100)} per {per} for {p.next.communities} communit{p.next.communities === 1 ? "y" : "ies"}
+                  </Typography>
+                  <Typography sx={{ fontSize: 13, color: IOS.secondary }}>
+                    {p.next.lines.map((l) => `${PLAN_LABEL[l.plan]} × ${l.quantity}`).join(" · ")}
+                    {p.next.off ? ` · ${Math.round(p.next.off * 100)}% off each` : ""}
+                  </Typography>
+                </Box>
+                <Typography sx={{ fontSize: 13.5, color: IOS.secondary }}>
+                  For the rest of this {per}, Stripe adds the difference for the other communities to the next invoice. No new trial. If anything goes wrong, nothing changes and it keeps paying on its own.
+                </Typography>
+              </>
+            );
+          })()}
+        </DialogContent>
+        <DialogActions>
+          <Button onClick={() => setMove(null)} disabled={busy}>Cancel</Button>
+          <Button variant="contained" disabled={busy || !move?.preview} onClick={runMove}>
+            {busy ? "Moving…" : "Move to group invoice"}
           </Button>
         </DialogActions>
       </Dialog>
@@ -1001,9 +1076,14 @@ export default function GroupPage() {
 
 // Used by the Plan & Billing page for a community on the group's invoice.
 export function GroupBilledNotice() {
+  const { session } = useAuth();
+  const manager = ["group_owner", "group_admin"].includes(session?.groupRole);
   return (
-    <Alert severity="info" action={<Button href="/group?tab=billing" size="small">Group billing</Button>}>
-      This community is on your group's invoice. Billing is managed for the whole group.
+    <Alert severity="info" action={manager ? <Button href="/group?tab=billing" size="small">Group billing</Button> : null}>
+      {session?.billedByGroup
+        ? "This community is on your group's invoice. Billing is managed for the whole group."
+        : "This community is part of a group. Plans are bought for the whole group on one invoice"}
+      {!session?.billedByGroup && (manager ? ", from group billing." : ". Ask your group owner.")}
     </Alert>
   );
 }

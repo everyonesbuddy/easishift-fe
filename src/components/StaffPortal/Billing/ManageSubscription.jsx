@@ -173,8 +173,15 @@ export default function ManageSubscription() {
       if (res.data?.url) window.location.href = res.data.url;
     });
 
-  // On the group's invoice: billing lives on the group page.
-  if (session?.billedByGroup) {
+  // In a group: plans are bought for the whole group on one invoice. A
+  // community that already pays on its own keeps this page (to manage that)
+  // until it's moved onto the group invoice from group billing.
+  const paysOnItsOwn =
+    !session?.billedByGroup &&
+    session?.paidPlan &&
+    session.paidPlan !== "free" &&
+    ["active", "trialing", "past_due"].includes(session?.subscriptionStatus);
+  if (session?.billedByGroup || (session?.groupId && !paysOnItsOwn)) {
     return (
       <Container maxWidth="md" sx={{ mt: 5, mb: 8, px: { xs: 2, sm: 3 } }}>
         <Typography variant="h4" sx={{ fontWeight: 800, color: INK, letterSpacing: "-0.02em", mb: 2 }}>

@@ -231,6 +231,11 @@ export const AuthProvider = ({ children }) => {
         readOnlyReason: me.readOnlyReason || null,
         // One week can still be published right after a trial ends.
         grace: me.grace || null,
+        // Groups: my group role (COO, regional, ...) and whether this
+        // community is on the group's invoice.
+        groupRole: me.groupRole || null,
+        groupId: me.tenant?.groupId || null,
+        billedByGroup: Boolean(me.tenant?.billedByGroup),
       });
       setTenant(tenantRes.data?.tenant || null);
       if (me.user) {

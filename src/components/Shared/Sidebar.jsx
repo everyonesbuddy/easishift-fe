@@ -30,6 +30,7 @@ import {
   MdAccessTime,
   MdFileDownload,
   MdPalette,
+  MdApartment,
 } from "react-icons/md";
 import logo from "../../assets/logos/wiserShifts-logo-dark.svg";
 import { useAuth } from "../../context/AuthContext";
@@ -38,10 +39,15 @@ import { useState } from "react";
 import { darken, useTheme } from "@mui/material/styles";
 import useMediaQuery from "@mui/material/useMediaQuery";
 import ChangePasswordModal from "../Auth/ChangePasswordModal";
+import BuildingSwitcher from "./BuildingSwitcher";
+import { useGroup } from "../../utils/group";
 
 function Sidebar({ mobileOpen, onMobileClose }) {
-  const { user, facilityPreferences, can, publicBranding, hasFeature } =
+  const { user, facilityPreferences, can, publicBranding, hasFeature, session } =
     useAuth();
+  // People with a group role get the community switcher and the group overview.
+  const inGroup = Boolean(session?.groupRole);
+  const { group } = useGroup(inGroup);
   const navigate = useNavigate();
   const location = useLocation();
   const theme = useTheme();
@@ -58,6 +64,9 @@ function Sidebar({ mobileOpen, onMobileClose }) {
     can("facility_preferences.view") || can("facility_preferences.manage");
 
   const menuItems = [
+    ...(inGroup
+      ? [{ id: "group", icon: MdApartment, label: "Group overview", to: "/group" }]
+      : []),
     { id: "today", icon: MdToday, label: "Today", to: "/dashboard" },
     ...(can("labor.view")
       ? [{ id: "labor", icon: MdInsights, label: "Labor", to: "/labor" }]
@@ -238,6 +247,8 @@ function Sidebar({ mobileOpen, onMobileClose }) {
           </IconButton>
         )}
       </Box>
+
+      {inGroup && <BuildingSwitcher group={group} textColor={sidebarText} />}
 
       {/* Navigation */}
       <Box sx={{ flex: 1, overflowY: "auto", p: 2 }}>

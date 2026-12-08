@@ -11,6 +11,8 @@ import {
   MenuItem,
   Paper,
   TextField,
+  ToggleButton,
+  ToggleButtonGroup,
   Typography,
 } from "@mui/material";
 import { Link as RouterLink, useNavigate, useSearchParams } from "react-router-dom";
@@ -18,6 +20,7 @@ import api from "../../config/api";
 import { useAuth } from "../../context/AuthContext";
 import { trackEvent } from "../../utils/analytics";
 import { getFirstTouch, getReferralCode, roleFromLanding } from "../../utils/firstTouch";
+import { DEMO_URL } from "../Home/roleContent";
 
 const TERMS_VERSION = "1.0";
 
@@ -90,7 +93,13 @@ export default function SignupTenant() {
     password: "",
     signupRole: roleFromLanding(getFirstTouch()),
     heardAbout: "",
+    // "1" or "2+": how many communities they run. 2 or more starts a group.
+    // Arrived from the group leaders' page: probably runs several.
+    scale: roleFromLanding(getFirstTouch()) === "regional" ? "group" : "",
+    communities: "",
+    groupName: "",
   });
+  const isGroup = form.scale === "group";
   const [termsAccepted, setTermsAccepted] = useState(false);
   // Bot checks (the server rejects these): when the form opened, and a
   // field people never see that bots fill in.
@@ -124,7 +133,8 @@ export default function SignupTenant() {
 
   const errors = {
     name: !form.name.trim() ? "Enter your name" : "",
-    facilityName: !form.facilityName.trim() ? "Enter your facility's name" : "",
+    facilityName: !form.facilityName.trim() ? (isGroup ? "Enter one community's name" : "Enter your facility's name") : "",
+    groupName: isGroup && !form.groupName.trim() ? "Enter your company or group's name" : "",
     email: !isEmail(form.email.trim()) ? "Enter a valid email" : "",
     password: form.password.length < 8 ? "Use at least 8 characters" : "",
     terms: !termsAccepted ? "Please accept the terms to continue" : "",
@@ -156,6 +166,8 @@ export default function SignupTenant() {
         heardAbout: form.heardAbout || undefined,
         signupSource: getFirstTouch() || undefined,
         referralCode: cleanCode(referralCode) || undefined,
+        communities: isGroup ? Math.max(2, Number(form.communities) || 2) : form.scale === "one" ? 1 : undefined,
+        groupName: isGroup ? form.groupName.trim() : undefined,
       });
       const token = res.data?.token;
       if (token) {
@@ -163,7 +175,7 @@ export default function SignupTenant() {
         api.defaults.headers.common["Authorization"] = `Bearer ${token}`;
       }
       login(res.data.user);
-      trackEvent("sign_up", { method: "password" });
+      trackEvent("sign_up", { method: "password", group: isGroup });
       navigate("/setup");
     } catch (err) {
       console.error("Signup error:", err);
@@ -233,16 +245,61 @@ export default function SignupTenant() {
             sx={fieldSx}
             required
           />
+          <Box>
+            <Typography sx={{ fontWeight: 600, mb: 1 }}>How many communities do you run?</Typography>
+            <ToggleButtonGroup
+              exclusive
+              fullWidth
+              value={form.scale}
+              onChange={(_, v) => v && setForm((prev) => ({ ...prev, scale: v }))}
+              sx={{ "& .MuiToggleButton-root": { textTransform: "none", fontWeight: 600 } }}
+            >
+              <ToggleButton value="one">Just one</ToggleButton>
+              <ToggleButton value="group">2 or more</ToggleButton>
+            </ToggleButtonGroup>
+          </Box>
+          {isGroup && (
+            <>
+              <TextField
+                label="Company or group name"
+                value={form.groupName}
+                onChange={update("groupName")}
+                autoComplete="organization"
+                error={Boolean(show("groupName"))}
+                helperText={show("groupName") || "e.g. Riverstone Senior Living"}
+                sx={fieldSx}
+                required
+              />
+              <TextField
+                label="How many communities?"
+                type="number"
+                value={form.communities}
+                onChange={update("communities")}
+                inputProps={{ min: 2, max: 500 }}
+                helperText=" "
+                sx={fieldSx}
+              />
+            </>
+          )}
           <TextField
-            label="Facility name"
+            label={isGroup ? "Your first community's name" : "Facility name"}
             value={form.facilityName}
             onChange={update("facilityName")}
-            autoComplete="organization"
+            autoComplete={isGroup ? "off" : "organization"}
             error={Boolean(show("facilityName"))}
-            helperText={show("facilityName") || " "}
+            helperText={show("facilityName") || (isGroup ? "Start with one. You'll add the others from your group overview." : " ")}
             sx={fieldSx}
             required
           />
+          {isGroup && (
+            <Alert severity="info">
+              You'll be the group owner: one login for every community, a group overview, and one invoice. Want help setting up the rest?{" "}
+              <Link href={DEMO_URL} target="_blank" rel="noopener noreferrer">
+                Book a 30-minute setup call
+              </Link>
+              .
+            </Alert>
+          )}
           <TextField
             select
             label="Your role (optional)"

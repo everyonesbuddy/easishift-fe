@@ -19,7 +19,7 @@ const NAVBAR_HEIGHT = 80;
 const YEARLY_PLANS = [
   {
     name: "Starter",
-    billingLabel: "Per facility / year",
+    billingLabel: "Per community / year",
     price: "$4,800/yr",
     subPrice: "Equivalent to $400/mo billed annually",
     employeeLimit: "Up to 50 active employees",
@@ -40,7 +40,7 @@ const YEARLY_PLANS = [
   },
   {
     name: "Growth",
-    billingLabel: "Per facility / year",
+    billingLabel: "Per community / year",
     price: "$7,700/yr",
     subPrice: "Equivalent to $641.67/mo billed annually",
     employeeLimit: "Up to 100 active employees",
@@ -60,7 +60,7 @@ const YEARLY_PLANS = [
   },
   {
     name: "Premium",
-    billingLabel: "Per facility / year",
+    billingLabel: "Per community / year",
     price: "$9,600/yr",
     subPrice: "Equivalent to $800/mo billed annually",
     employeeLimit: "Up to 150 active employees",
@@ -104,7 +104,7 @@ const YEARLY_PLANS = [
 const MONTHLY_PLANS = [
   {
     name: "Starter",
-    billingLabel: "Per facility / month",
+    billingLabel: "Per community / month",
     price: "$500/mo",
     subPrice: "Billed monthly",
     employeeLimit: "Up to 50 active employees",
@@ -125,7 +125,7 @@ const MONTHLY_PLANS = [
   },
   {
     name: "Growth",
-    billingLabel: "Per facility / month",
+    billingLabel: "Per community / month",
     price: "$800/mo",
     subPrice: "Billed monthly",
     employeeLimit: "Up to 100 active employees",
@@ -145,7 +145,7 @@ const MONTHLY_PLANS = [
   },
   {
     name: "Premium",
-    billingLabel: "Per facility / month",
+    billingLabel: "Per community / month",
     price: "$1,000/mo",
     subPrice: "Billed monthly",
     employeeLimit: "Up to 150 active employees",
@@ -291,8 +291,9 @@ const PriceCard = ({ plan, isYearly }) => {
           )}
 
           <Button
-            component={RouterLink}
-            to="/signup-tenant"
+            {...(plan.custom
+              ? { component: "a", href: "https://calendly.com/wisershifts-info/30min", target: "_blank", rel: "noopener noreferrer" }
+              : { component: RouterLink, to: "/signup-tenant" })}
             variant={plan.featured ? "contained" : "outlined"}
             endIcon={<FiArrowRight />}
             fullWidth
@@ -311,6 +312,77 @@ const PriceCard = ({ plan, isYearly }) => {
     </Card>
   );
 };
+
+// Mirrors VOLUME_TIERS in the backend (config/groups.js).
+const TIERS = [
+  { label: "1–2 communities", off: 0 },
+  { label: "3–5 communities", off: 0.05 },
+  { label: "6–10 communities", off: 0.1 },
+  { label: "11 or more", off: 0.15 },
+];
+const GROWTH_MONTH = 800;
+
+/** Volume pricing for groups, with a worked example. */
+function GroupPricing() {
+  const each = Math.round(GROWTH_MONTH * 0.9);
+  return (
+    <Box
+      sx={{
+        mt: 4,
+        p: { xs: 2.5, md: 4 },
+        borderRadius: 4,
+        border: "1px solid rgba(37,99,235,0.2)",
+        background: "linear-gradient(110deg, #F8FAFC 0%, #EFF6FF 100%)",
+        display: "grid",
+        gridTemplateColumns: { xs: "1fr", md: "1.1fr 0.9fr" },
+        gap: { xs: 3, md: 5 },
+        alignItems: "center",
+      }}
+    >
+      <Box>
+        <Typography sx={{ color: "#2563EB", fontSize: "0.75rem", fontWeight: 800, letterSpacing: "0.13em", textTransform: "uppercase" }}>
+          For groups
+        </Typography>
+        <Typography sx={{ fontWeight: 900, fontSize: { xs: "1.5rem", md: "1.9rem" }, letterSpacing: "-0.02em", mt: 0.75 }}>
+          Several communities, one invoice.
+        </Typography>
+        <Typography sx={{ color: "text.secondary", mt: 1, lineHeight: 1.6 }}>
+          Each community is on the plan that fits its staff, priced per community, less the more you run. Every group gets the
+          group overview, the float pool across buildings, overtime counted across buildings, the Monday group email and one
+          login for your leadership team.
+        </Typography>
+        <Typography sx={{ mt: 1.5, fontWeight: 700 }}>
+          Example: 6 communities on Growth = 6 × ${each.toLocaleString()} = ${(each * 6).toLocaleString()}/month, instead of $
+          {(GROWTH_MONTH * 6).toLocaleString()}.
+        </Typography>
+        <Button
+          component="a"
+          href="https://calendly.com/wisershifts-info/30min"
+          target="_blank"
+          rel="noopener noreferrer"
+          variant="contained"
+          endIcon={<FiArrowRight />}
+          sx={{ mt: 2.5, borderRadius: 999, fontWeight: 800, textTransform: "none", px: 3, py: 1.2 }}
+        >
+          Talk to us about your group
+        </Button>
+      </Box>
+      <Box sx={{ bgcolor: "#fff", borderRadius: 3, border: "1px solid rgba(15,23,42,0.08)", overflow: "hidden" }}>
+        {TIERS.map((t, i) => (
+          <Box
+            key={t.label}
+            sx={{ display: "flex", justifyContent: "space-between", px: 2.5, py: 1.75, borderTop: i ? "1px solid rgba(15,23,42,0.06)" : "none" }}
+          >
+            <Typography sx={{ fontWeight: 700 }}>{t.label}</Typography>
+            <Typography sx={{ fontWeight: 800, color: t.off ? "#16A34A" : "text.secondary" }}>
+              {t.off ? `${Math.round(t.off * 100)}% off each` : "List price"}
+            </Typography>
+          </Box>
+        ))}
+      </Box>
+    </Box>
+  );
+}
 
 export default function PricingPage() {
   const [billingCycle, setBillingCycle] = useState("yearly");
@@ -344,7 +416,7 @@ export default function PricingPage() {
                 letterSpacing: "-0.03em",
               }}
             >
-              Simple pricing for healthcare operations
+              Priced per community. Less per community as you grow.
             </Typography>
             <Typography
               sx={{
@@ -354,9 +426,9 @@ export default function PricingPage() {
                 textAlign: "center",
               }}
             >
-              Choose a plan that fits your facility size and staffing
-              complexity. Each plan includes the core scheduling tools your team
-              needs to run with less friction.
+              Pick the plan that fits each community's staff size. Groups get one
+              invoice and a volume discount from 3 communities, plus the group
+              overview, float pool and Monday group email at no extra cost.
             </Typography>
 
             <Box
@@ -415,6 +487,8 @@ export default function PricingPage() {
             ))}
           </Box>
 
+          <GroupPricing />
+
           <Box
             sx={{
               mt: 2.5,
@@ -431,7 +505,7 @@ export default function PricingPage() {
           >
             <Box>
               <Typography sx={{ fontWeight: 900, fontSize: "1.15rem" }}>
-                Not ready for a facility plan? Start free.
+                Running one community? Start free.
               </Typography>
               <Typography sx={{ color: "text.secondary", maxWidth: 720 }}>
                 Free for one scheduler and up to 15 staff: weekly needs, the week
@@ -457,7 +531,7 @@ export default function PricingPage() {
               fontSize: "0.95rem",
             }}
           >
-            One price per facility. Each facility is billed independently.
+            Priced per community. A group's communities are billed together on one invoice.
           </Typography>
         </Container>
       </Box>

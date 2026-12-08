@@ -202,3 +202,75 @@ export function TrendMock() {
     </Box>
   );
 }
+
+/** The group overview: every community's week on one screen. */
+export function GroupOverviewMock() {
+  const rows = [
+    { name: "Oak Hill", today: "2 open", todayBad: true, ot: "14 h", hprd: "3.21 / 3.60", hprdBad: true, next: "Draft" },
+    { name: "Riverbend", today: "Covered", ot: "11 h", hprd: "3.92 / 3.70", hprdWarn: true, next: "Sent" },
+    { name: "Willow Creek", today: "Covered", ot: "6 h", hprd: "3.05 / 3.00", next: "Sent" },
+    { name: "Cedar Ridge", today: "Covered", ot: "0 h", hprd: "2.98 / 3.00", next: "Sent" },
+  ];
+  const stats = [
+    ["Spots filled today", "132 / 134"],
+    ["Overtime coming", "38 h"],
+    ["Hours / resident day", "3.48"],
+  ];
+  return (
+    <Box sx={card}>
+      <Typography sx={{ fontWeight: 800, fontSize: 15 }}>Group overview</Typography>
+      <Typography sx={{ fontSize: 12.5, color: "#667085", mt: 0.25, mb: 1.25 }}>Every community, worst first</Typography>
+      <Box sx={{ display: "grid", gridTemplateColumns: "repeat(3, 1fr)", gap: 1, mb: 1.5 }}>
+        {stats.map(([l, v]) => (
+          <Box key={l} sx={{ p: 1, borderRadius: "10px", bgcolor: "#F8FAFC" }}>
+            <Typography sx={{ fontSize: 10.5, color: "#667085", fontWeight: 600 }} noWrap>{l}</Typography>
+            <Typography sx={{ fontSize: 17, fontWeight: 800, ...num }}>{v}</Typography>
+          </Box>
+        ))}
+      </Box>
+      <Box sx={{ display: "grid", gridTemplateColumns: "1.2fr 1fr 0.7fr 1.1fr 0.7fr", gap: "6px 8px", fontSize: 12, alignItems: "center" }}>
+        {["Community", "Today", "Overtime", "HPRD", "Next wk"].map((h) => (
+          <Typography key={h} sx={{ ...label, fontSize: 11 }} noWrap>{h}</Typography>
+        ))}
+        {rows.map((r) => (
+          <Box key={r.name} sx={{ display: "contents" }}>
+            <Typography sx={{ fontSize: 12.5, fontWeight: 700 }} noWrap>{r.name}</Typography>
+            <Typography sx={{ fontSize: 12, fontWeight: 700, color: r.todayBad ? "#DC2626" : "#16A34A" }}>{r.today}</Typography>
+            <Typography sx={{ fontSize: 12, ...num }}>{r.ot}</Typography>
+            <Typography sx={{ fontSize: 12, color: r.hprdBad ? "#DC2626" : r.hprdWarn ? "#B45309" : "#16A34A", ...num }} noWrap>{r.hprd}</Typography>
+            <Typography sx={{ fontSize: 12, color: r.next === "Sent" ? "#16A34A" : "#B45309" }}>{r.next}</Typography>
+          </Box>
+        ))}
+      </Box>
+      <Box sx={{ mt: 1.5, p: 1.25, borderRadius: "10px", bgcolor: "#FEF2F2", color: "#991B1B", fontSize: 12.5, fontWeight: 600, display: "flex", gap: 1, alignItems: "center" }}>
+        <FiAlertTriangle size={14} /> Oak Hill is 2 CNAs short today. 6 at sister communities can float.
+      </Box>
+    </Box>
+  );
+}
+
+/** An open spot offered to staff at sister communities. */
+export function FloatMock() {
+  const people = [
+    { name: "Ana R.", home: "Willow Creek", hours: "24 h" },
+    { name: "Marcus T.", home: "Cedar Ridge", hours: "32 h" },
+    { name: "Dee W.", home: "Riverbend", hours: "36 h", ot: true },
+  ];
+  return (
+    <Box sx={card}>
+      <Typography sx={{ fontWeight: 800, fontSize: 15 }}>Oak Hill · CNA · 3p–11p</Typography>
+      <Typography sx={{ fontSize: 12.5, color: "#667085", mt: 0.25, mb: 1 }}>From sister communities, hours counted across all of them</Typography>
+      {people.map((p, i) => (
+        <Box key={p.name} sx={{ display: "flex", alignItems: "center", gap: 1, py: 1, borderTop: i ? "1px solid #F2F4F7" : "none" }}>
+          <Box sx={{ flex: 1, minWidth: 0 }}>
+            <Typography sx={{ fontSize: 14, fontWeight: 700 }} noWrap>{p.name}</Typography>
+            <Typography sx={{ fontSize: 12, color: p.ot ? "#DC2626" : "#667085" }} noWrap>
+              {p.home} · {p.hours} this week{p.ot ? ", would be overtime" : ""}
+            </Typography>
+          </Box>
+          <Box sx={{ px: 1.25, py: 0.35, borderRadius: 999, bgcolor: "#2563EB", color: "#fff", fontSize: 12, fontWeight: 700 }}>Assign</Box>
+        </Box>
+      ))}
+    </Box>
+  );
+}

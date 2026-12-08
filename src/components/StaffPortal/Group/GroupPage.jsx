@@ -215,12 +215,27 @@ function Communities({ group, canManage, onChanged }) {
   const [rename, setRename] = useState(null);
   const [busy, setBusy] = useState(false);
   const [copy, setCopy] = useState(null); // { from, to: [], parts: [] }
+  const [invite, setInvite] = useState(null); // { building, name, email, role }
+
+  const sendInvite = async () => {
+    setBusy(true);
+    try {
+      const r = await api.post(`/groups/buildings/${invite.building._id}/invite`, { name: invite.name, email: invite.email, role: invite.role });
+      toast.success(r.data.inviteSent ? `Invite sent to ${r.data.email}` : `${r.data.name} added to ${invite.building.name}`);
+      setInvite(null);
+      onChanged();
+    } catch (err) {
+      toast.error(errText(err, "Couldn't send the invite"), { autoClose: 8000 });
+    } finally {
+      setBusy(false);
+    }
+  };
 
   const add = async () => {
     setBusy(true);
     try {
       const res = await api.post("/groups/buildings", { ...form, timezone: form.timezone || facilityPreferences?.facilityTimezone });
-      toast.success(`${res.data.building.name} added. Open it to set it up.`);
+      toast.success(`${res.data.building.name} added. Invite its administrator, or copy setup from another community.`);
       setAdding(false);
       setForm({ name: "", facilityType: "assisted_living", timezone: "" });
       onChanged();
@@ -289,7 +304,20 @@ function Communities({ group, canManage, onChanged }) {
                 {[typeLabel(b.facilityType), b.setupDone ? null : "Setting up"].filter(Boolean).join(" · ") || "—"}
                 {String(b._id) === String(group.currentTenantId) ? " · Open now" : ""}
               </Typography>
+              <Typography sx={{ fontSize: 13, mt: 0.25, color: b.leaders?.length ? IOS.ink : IOS.orangeText }}>
+                {b.leaders?.length
+                  ? `Run by ${b.leaders.map((l) => `${l.name}${l.invitePending ? " (invited)" : ""}`).join(", ")}`
+                  : "No administrator yet"}
+              </Typography>
             </Box>
+            {canManage && (
+              <Button
+                variant={b.leaders?.length ? "text" : "outlined"}
+                onClick={() => setInvite({ building: b, name: "", email: "", role: "administrator" })}
+              >
+                {b.leaders?.length ? "Invite someone" : "Invite administrator"}
+              </Button>
+            )}
             {canManage && (
               <IconButton aria-label={`Rename ${b.name}`} onClick={() => setRename({ _id: b._id, name: b.name })}>
                 <FiEdit2 size={16} />
@@ -299,6 +327,42 @@ function Communities({ group, canManage, onChanged }) {
           </Box>
         ))}
       </Box>
+
+      <Dialog open={Boolean(invite)} onClose={() => setInvite(null)} fullWidth maxWidth="xs">
+        <DialogTitle>Invite to {invite?.building.name}</DialogTitle>
+        {invite && (
+          <DialogContent sx={{ display: "grid", gap: 2, pt: "8px !important" }}>
+            <TextField label="Name" value={invite.name} onChange={(e) => setInvite({ ...invite, name: e.target.value })} autoFocus />
+            <TextField label="Work email" type="email" value={invite.email} onChange={(e) => setInvite({ ...invite, email: e.target.value })} />
+            <TextField
+              select
+              label="Role in this community"
+              value={invite.role}
+              onChange={(e) => setInvite({ ...invite, role: e.target.value })}
+              helperText={
+                invite.role === "administrator"
+                  ? "Runs the community: adds staff, invites its schedulers and viewers, builds and sends the schedule. Usually the Executive Director or DON."
+                  : invite.role === "scheduler"
+                    ? "Builds and sends the schedule and manages staff. No billing or settings."
+                    : "Looks only. Free; doesn't use a seat."
+              }
+            >
+              <MenuItem value="administrator">Administrator</MenuItem>
+              <MenuItem value="scheduler">Scheduler</MenuItem>
+              <MenuItem value="viewer">Viewer</MenuItem>
+            </TextField>
+            <Typography sx={{ fontSize: 13, color: IOS.secondary }}>
+              They sign in to {invite.building.name} only. For someone who works across communities, use Group people instead.
+            </Typography>
+          </DialogContent>
+        )}
+        <DialogActions>
+          <Button onClick={() => setInvite(null)}>Cancel</Button>
+          <Button variant="contained" disabled={busy || !invite?.name.trim() || !invite?.email.trim()} onClick={sendInvite}>
+            Send invite
+          </Button>
+        </DialogActions>
+      </Dialog>
 
       <Dialog open={adding} onClose={() => setAdding(false)} fullWidth maxWidth="xs">
         <DialogTitle>Add a community</DialogTitle>

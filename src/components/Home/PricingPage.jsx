@@ -6,7 +6,6 @@ import {
   Chip,
   Container,
   Divider,
-  MenuItem,
   Stack,
   TextField,
   Typography,
@@ -330,19 +329,24 @@ const GROUP_PLANS = [
 const discountFor = (n) => TIERS.reduce((off, t) => (n >= t.from ? t.off : off), 0);
 const usd = (n) => `$${Math.round(n).toLocaleString()}`;
 
-/** Price a group yourself, then start it: signup sets up the group, checkout is in the app. */
+const fitsPlan = (staff) => GROUP_PLANS.find((p) => (Number(staff) || 0) <= p.staff) || GROUP_PLANS[GROUP_PLANS.length - 1];
+
+/** Price a group yourself: each community on the plan that fits its staff, one invoice. */
 function GroupPricing({ cycle }) {
   const navigate = useNavigate();
-  const [count, setCount] = useState(6);
-  const [planKey, setPlanKey] = useState("growth");
-  const n = Math.max(2, Math.min(500, Number(count) || 2));
-  const plan = GROUP_PLANS.find((p) => p.key === planKey);
+  const [rows, setRows] = useState([100, 50, 150]);
   const interval = cycle === "yearly" ? "year" : "month";
+  const n = rows.length;
   const off = discountFor(n);
-  const list = plan[interval];
-  const each = Math.round(list * (1 - off));
   const per = interval === "year" ? "/yr" : "/mo";
   const trialDays = interval === "year" ? 30 : 7;
+  const priced = rows.map((staff) => {
+    const plan = fitsPlan(staff);
+    const list = plan[interval];
+    return { staff, plan, list, each: Math.round(list * (1 - off)) };
+  });
+  const total = priced.reduce((a, r) => a + r.each, 0);
+  const setRow = (i, v) => setRows((r) => r.map((x, j) => (j === i ? v : x)));
 
   return (
     <Box
@@ -355,7 +359,7 @@ function GroupPricing({ cycle }) {
         display: "grid",
         gridTemplateColumns: { xs: "1fr", md: "1fr 1fr" },
         gap: { xs: 3, md: 5 },
-        alignItems: "center",
+        alignItems: "start",
       }}
     >
       <Box>
@@ -366,9 +370,10 @@ function GroupPricing({ cycle }) {
           Several communities, one invoice.
         </Typography>
         <Typography sx={{ color: "text.secondary", mt: 1, lineHeight: 1.6 }}>
-          Priced per community, less the more you run: 5% off each from 3 communities, 10% from 6, 15% from 11. Every group gets
-          the group overview, the float pool across buildings, overtime counted across buildings, the Monday group email and one
-          login for your leadership team.
+          Each community is on the plan that fits its staff: Starter up to 50, Growth up to 100, Premium up to 150. The more
+          communities you run, the less each costs: 5% off from 3, 10% from 6, 15% from 11. Every group gets the group overview,
+          the float pool across buildings, overtime counted across buildings, the Monday group email and one login for your
+          leadership team.
         </Typography>
         <Typography sx={{ color: "text.secondary", mt: 1.5, lineHeight: 1.6 }}>
           Start it yourself: sign up as a group, add your communities, and pay from your group's billing with a {trialDays}-day
@@ -380,35 +385,39 @@ function GroupPricing({ cycle }) {
         </Typography>
       </Box>
 
-      <Box sx={{ bgcolor: "#fff", borderRadius: 3, border: "1px solid rgba(15,23,42,0.08)", p: { xs: 2, md: 2.5 }, display: "grid", gap: 2 }}>
-        <Box sx={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 1.5 }}>
-          <TextField
-            label="Communities"
-            type="number"
-            size="small"
-            value={count}
-            onChange={(e) => setCount(e.target.value)}
-            onBlur={() => setCount(n)}
-            inputProps={{ min: 2, max: 500 }}
-          />
-          <TextField select label="Plan" size="small" value={planKey} onChange={(e) => setPlanKey(e.target.value)}>
-            {GROUP_PLANS.map((p) => (
-              <MenuItem key={p.key} value={p.key}>
-                {p.label} (up to {p.staff} staff each)
-              </MenuItem>
-            ))}
-          </TextField>
-        </Box>
-        <Box>
+      <Box sx={{ bgcolor: "#fff", borderRadius: 3, border: "1px solid rgba(15,23,42,0.08)", p: { xs: 2, md: 2.5 }, display: "grid", gap: 1.5 }}>
+        <Typography sx={{ fontWeight: 800 }}>Your communities</Typography>
+        {priced.map((r, i) => (
+          <Box key={i} sx={{ display: "grid", gridTemplateColumns: "minmax(0, 1fr) auto auto", gap: 1.25, alignItems: "center" }}>
+            <TextField
+              size="small"
+              type="number"
+              label={`Community ${i + 1}: staff`}
+              value={rows[i]}
+              onChange={(e) => setRow(i, e.target.value)}
+              inputProps={{ min: 1, max: 5000 }}
+            />
+            <Typography sx={{ fontSize: 14, color: "text.secondary", whiteSpace: "nowrap" }}>
+              {r.plan.label} · <Box component="span" sx={{ fontWeight: 700, color: "text.primary", fontVariantNumeric: "tabular-nums" }}>{usd(r.each)}</Box>
+            </Typography>
+            <Button size="small" onClick={() => setRows((x) => x.filter((_, j) => j !== i))} disabled={rows.length <= 2} sx={{ minWidth: 0, textTransform: "none" }} aria-label={`Remove community ${i + 1}`}>
+              Remove
+            </Button>
+          </Box>
+        ))}
+        <Button size="small" onClick={() => setRows((x) => [...x, 80])} disabled={rows.length >= 20} sx={{ justifySelf: "start", textTransform: "none", fontWeight: 700 }}>
+          + Add a community
+        </Button>
+        <Box sx={{ borderTop: "1px solid rgba(15,23,42,0.08)", pt: 1.5 }}>
           <Typography sx={{ fontWeight: 900, fontSize: "2.2rem", letterSpacing: "-0.02em", fontVariantNumeric: "tabular-nums" }}>
-            {usd(each * n)}
+            {usd(total)}
             <Typography component="span" sx={{ fontWeight: 700, color: "text.secondary", fontSize: "1rem" }}>
               {per}
             </Typography>
           </Typography>
-          <Typography sx={{ color: "text.secondary", fontVariantNumeric: "tabular-nums" }}>
-            {n} × {usd(each)}
-            {off ? ` (${Math.round(off * 100)}% off ${usd(list)})` : ""}, one invoice
+          <Typography sx={{ color: "text.secondary" }}>
+            {n} communities{off ? `, ${Math.round(off * 100)}% off each` : ""}, one invoice
+            {priced.some((r) => Number(r.staff) > 150) ? ". Over 150 staff? Talk to us about Enterprise" : ""}
           </Typography>
         </Box>
         <Button

@@ -14,6 +14,7 @@ import { FiMinus, FiPlus, FiUserX, FiX } from "react-icons/fi";
 import { toast } from "react-toastify";
 import api from "../../../config/api";
 import { useAuth } from "../../../context/AuthContext";
+import SisterCommunities from "../Group/SisterCommunities";
 import { getRoleDisplayName } from "../../../constants/industryRoles";
 import { ineligibleReason } from "../../../utils/deliveryReasons";
 import { GRID, slotLabel, titleCase } from "./weekGridUtils";
@@ -64,7 +65,7 @@ const SOON_MS = 48 * 60 * 60 * 1000;
 const AFTER_SHIFT_OUT = new Set(["scheduled", "no_show", "completed"]);
 
 export default function SlotDrawer({ open, row, weekStart, weekPublished, callOuts = 0, people, calledOut = [], canEdit, onClose, onChanged, onCallOut }) {
-  const { facilityPreferences } = useAuth();
+  const { facilityPreferences, session } = useAuth();
   const [candidates, setCandidates] = useState(null);
   const [busyId, setBusyId] = useState(null);
   const [confirmRemoveId, setConfirmRemoveId] = useState(null);
@@ -426,6 +427,7 @@ export default function SlotDrawer({ open, row, weekStart, weekPublished, callOu
                 ))}
               </Stack>
             )}
+            {session?.groupId && remaining > 0 && <SisterCommunities key={row._id} coverageId={row._id} onChanged={onChanged} />}
             {others.length > 0 && (
               <Box>
                 <Button size="small" onClick={() => setShowOthers((v) => !v)} sx={{ textTransform: "none", color: GRID.muted, px: 0 }}>

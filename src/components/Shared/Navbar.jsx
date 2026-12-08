@@ -29,7 +29,7 @@ import logo from "../../assets/logos/wiserShifts-logo-light.svg";
 import { getRoleDisplayName } from "../../constants/industryRoles";
 
 export default function Navbar({ onMobileOpen }) {
-  const { user, logout, roles, publicBranding } = useAuth();
+  const { user, logout, roles, publicBranding, session, tenant } = useAuth();
   const navigate = useNavigate();
   const theme = useTheme();
   const isSmall = useMediaQuery(theme.breakpoints.down("sm"));
@@ -235,10 +235,10 @@ export default function Navbar({ onMobileOpen }) {
                 </IconButton>
               ) : (
                 <Typography variant="h5" sx={{ color: "text.primary" }}>
-                  {roles.length
-                    ? roles.map(getRoleDisplayName).join(" / ")
-                    : "Staff"}{" "}
-                  Dashboard
+                  {/* Group people move between communities: say which one this is. */}
+                  {session?.groupRole && tenant?.name
+                    ? tenant.name
+                    : `${roles.length ? roles.map(getRoleDisplayName).join(" / ") : "Staff"} Dashboard`}
                 </Typography>
               )}
             </>

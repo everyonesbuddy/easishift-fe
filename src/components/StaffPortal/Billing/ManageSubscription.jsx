@@ -20,6 +20,7 @@ import {
 import CheckRoundedIcon from "@mui/icons-material/CheckRounded";
 import { useNavigate } from "react-router-dom";
 import { toast } from "react-toastify";
+import { GroupBilledNotice } from "../Group/GroupPage";
 import { useAuth } from "../../../context/AuthContext";
 import api from "../../../config/api";
 import useBillingPlans from "../../../hooks/useBillingPlans";
@@ -172,6 +173,18 @@ export default function ManageSubscription() {
       if (res.data?.url) window.location.href = res.data.url;
     });
 
+  // On the group's invoice: billing lives on the group page.
+  if (session?.billedByGroup) {
+    return (
+      <Container maxWidth="md" sx={{ mt: 5, mb: 8, px: { xs: 2, sm: 3 } }}>
+        <Typography variant="h4" sx={{ fontWeight: 800, color: INK, letterSpacing: "-0.02em", mb: 2 }}>
+          Plan and billing
+        </Typography>
+        <GroupBilledNotice />
+      </Container>
+    );
+  }
+
   if (loading) {
     return (
       <Box sx={{ display: "flex", justifyContent: "center", py: 10 }}>
@@ -205,6 +218,20 @@ export default function ManageSubscription() {
       <Typography sx={{ color: MUTED, mt: 0.5, mb: 3 }}>
         One price per facility. Viewers are always free.
       </Typography>
+
+      {!session?.groupId && can("tenant.settings") && (
+        <Alert
+          severity="info"
+          sx={{ mb: 2 }}
+          action={
+            <Button size="small" onClick={() => navigate("/group")}>
+              Set up a group
+            </Button>
+          }
+        >
+          Run more than one community? Put them in a group: one login, a dashboard across all of them, and one invoice with a volume discount.
+        </Alert>
+      )}
 
       {(error || loadError) && (
         <Alert severity="error" sx={{ mb: 2 }} onClose={() => setError(null)}>

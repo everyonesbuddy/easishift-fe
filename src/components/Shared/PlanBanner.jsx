@@ -35,6 +35,12 @@ export default function PlanBanner() {
     tone = "warn";
     text =
       "You can look but not make changes right now: this workspace has more schedulers than its plan allows. Ask the owner to upgrade or choose who stays a scheduler.";
+  } else if (session.usage?.overLimit && session.billedByGroup) {
+    // On the group's invoice: the group owner moves the community to a bigger plan.
+    tone = "warn";
+    const groupManager = ["group_owner", "group_admin"].includes(session.groupRole);
+    text = `This community has more people than its ${session.plan?.label || ""} plan allows, so publishing new weeks is paused. ${groupManager ? "Move it to a bigger plan" : "Ask your group owner to move it to a bigger plan"}, or archive staff. Nothing was deleted.`;
+    action = groupManager ? { label: "Change its plan", to: "/group?tab=billing" } : null;
   } else if (session.usage?.overLimit && isOwner) {
     tone = "warn";
     const planName = session.plan?.label || "Free";

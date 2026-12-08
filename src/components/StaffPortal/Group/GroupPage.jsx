@@ -211,7 +211,10 @@ function Overview({ data, includeCosts, onFloat }) {
 function Communities({ group, canManage, onChanged }) {
   const { facilityPreferences } = useAuth();
   const [adding, setAdding] = useState(false);
-  const [form, setForm] = useState({ name: "", facilityType: "assisted_living", timezone: "" });
+  const [form, setForm] = useState({ name: "", facilityType: "assisted_living", timezone: "", estimatedStaff: "" });
+  // Plan it would be on: the smallest that fits its staff (Starter 50, Growth 100, Premium 150).
+  const est = Number(form.estimatedStaff);
+  const suggested = !form.estimatedStaff ? null : est <= 50 ? "Starter" : est <= 100 ? "Growth" : "Premium";
   const [rename, setRename] = useState(null);
   const [busy, setBusy] = useState(false);
   const [copy, setCopy] = useState(null); // { from, to: [], parts: [] }
@@ -237,7 +240,7 @@ function Communities({ group, canManage, onChanged }) {
       const res = await api.post("/groups/buildings", { ...form, timezone: form.timezone || facilityPreferences?.facilityTimezone });
       toast.success(`${res.data.building.name} added. Invite its administrator, or copy setup from another community.`);
       setAdding(false);
-      setForm({ name: "", facilityType: "assisted_living", timezone: "" });
+      setForm({ name: "", facilityType: "assisted_living", timezone: "", estimatedStaff: "" });
       onChanged();
     } catch (err) {
       toast.error(errText(err, "Couldn't add the community"));
@@ -373,6 +376,18 @@ function Communities({ group, canManage, onChanged }) {
               <MenuItem key={o.value} value={o.value}>{o.label}</MenuItem>
             ))}
           </TextField>
+          <TextField
+            label="About how many staff?"
+            type="number"
+            value={form.estimatedStaff}
+            onChange={(e) => setForm({ ...form, estimatedStaff: e.target.value })}
+            inputProps={{ min: 0, max: 5000 }}
+            helperText={
+              suggested
+                ? `${suggested} fits${est > 150 ? " (over 150? Talk to us about Enterprise)" : ""}. You can change it under Billing; the real count takes over once staff are added.`
+                : "People on the schedule. Sets its plan on the group invoice."
+            }
+          />
           <TextField label="Time zone" value={form.timezone} placeholder={facilityPreferences?.facilityTimezone || "America/New_York"} helperText="Leave empty to use this community's." onChange={(e) => setForm({ ...form, timezone: e.target.value })} />
           <Typography sx={{ fontSize: 13, color: IOS.secondary }}>
             It starts empty. Open it next to add its shifts, weekly needs and staff, the same setup as your first community. If your group pays on one invoice, it's added to it.
@@ -646,32 +661,62 @@ function People({ group, canManage }) {
 // ---------- billing ----------
 
 const PLAN_LABEL = { starter: "Starter", growth: "Growth", premium: "Premium" };
-const PLAN_STAFF = { starter: 50, growth: 100, premium: 150 };
+
+/** Same math as the backend (config/groups.js priceGroupPlans): a line per plan, discount for the group's total. */
+function priceLines(planKeys, plans, tiers, interval) {
+  const n = planKeys.length;
+  const off = tiers.reduce((o, t) => (n >= t.from ? t.off : o), 0);
+  const lines = plans
+    .map((p) => {
+      const quantity = planKeys.filter((k) => k === p.key).length;
+      const listEach = p[interval];
+      const each = Math.round((listEach * (1 - off)) / 100) * 100;
+      return { plan: p.key, quantity, listEach, each, amount: each * quantity };
+    })
+    .filter((l) => l.quantity);
+  return { n, off, lines, total: lines.reduce((a, l) => a + l.amount, 0) };
+}
 
 function Billing({ group, onChanged }) {
   const b = group.billing;
-  const [interval, setInterval] = useState("month");
-  const [busy, setBusy] = useState(false);
   const paying = ["active", "trialing", "past_due"].includes(b.status);
-  // How many communities to pay for: what they said they run, never fewer than they have.
-  const min = Math.max(1, b.communities || group.totalBuildings || 1);
-  const [count, setCount] = useState(Math.max(min, b.plannedCommunities || 0));
-  const n = Math.max(min, Math.min(500, Number(count) || min));
-  const off = b.tiers.reduce((o, t) => (n >= t.from ? t.off : o), 0);
-  const priceFor = (q) => {
-    const list = q[interval].listEach;
-    const each = Math.round((list * (1 - off)) / 100) * 100;
-    return { each, listEach: list, off, total: each * n, buildings: n };
-  };
+  const [interval, setInterval] = useState(b.interval || "month");
+  const [busy, setBusy] = useState(false);
+  const [confirm, setConfirm] = useState(null); // { community, plan, before, after }
+  const onInvoice = b.communities.filter((c) => !c.paysOnItsOwn);
+  const quote = priceLines(onInvoice.map((c) => c.plan), b.plans, b.tiers, interval);
   const trial = b.trialDays?.[interval] || 0;
+  const per = interval === "year" ? "year" : "month";
+  const notAddedYet = Math.max(0, (b.plannedCommunities || 0) - b.communities.length);
 
-  const checkout = async (plan) => {
+  const savePlan = async (community, plan) => {
     setBusy(true);
     try {
-      const r = await api.post("/groups/billing/checkout", { plan, interval, communities: n });
+      const r = await api.patch(`/groups/buildings/${community._id}`, { plan });
+      if (r.data.billing?.error) toast.warn("Saved. The invoice will catch up shortly; if it doesn't, contact us.");
+      else toast.success(`${community.name} is on ${PLAN_LABEL[plan]}${paying ? ". The invoice is updated." : "."}`);
+      setConfirm(null);
+      onChanged();
+    } catch (err) {
+      toast.error(errText(err, "Couldn't change the plan"));
+    } finally {
+      setBusy(false);
+    }
+  };
+  const choosePlan = (community, plan) => {
+    if (plan === community.plan) return;
+    if (!paying) return savePlan(community, plan);
+    // Paying: show what the invoice becomes before changing it.
+    const after = priceLines(onInvoice.map((c) => (c._id === community._id ? plan : c.plan)), b.plans, b.tiers, interval);
+    setConfirm({ community, plan, before: quote.total, after: after.total });
+  };
+  const checkout = async () => {
+    setBusy(true);
+    try {
+      const r = await api.post("/groups/billing/checkout", { interval });
       window.location.assign(r.data.url);
     } catch (err) {
-      toast.error(errText(err, "Couldn't start checkout"));
+      toast.error(errText(err, "Couldn't start checkout"), { autoClose: 8000 });
       setBusy(false);
     }
   };
@@ -699,72 +744,136 @@ function Billing({ group, onChanged }) {
       toast.error(errText(err, "Couldn't send"));
     }
   };
+  const staffText = (c) =>
+    c.activeStaff ? `${c.activeStaff} staff` : c.estimatedStaff !== null && c.estimatedStaff !== undefined ? `about ${c.estimatedStaff} staff` : "No staff yet";
+  const limitOf = (key) => b.plans.find((p) => p.key === key)?.staff;
 
   return (
     <Box sx={{ display: "grid", gap: 2 }}>
       <Section
         title="One invoice for the group"
-        note={`Each community is billed at its plan's price, less a volume discount: ${b.tiers.filter((t) => t.off).map((t) => `${Math.round(t.off * 100)}% off from ${t.from}`).join(", ")} communities.`}
+        note={`Each community is on the plan that fits its staff. Every plan is less the volume discount for your whole group: ${b.tiers.filter((t) => t.off).map((t) => `${Math.round(t.off * 100)}% off from ${t.from}`).join(", ")} communities.`}
         action={b.hasAccount && <Button onClick={portal}>Cards and invoices</Button>}
       >
-        {paying ? (
+        {paying && (
           <Alert severity={b.status === "past_due" ? "warning" : "success"} sx={{ mb: 2 }}>
-            {PLAN_LABEL[b.plan] || "Paid"} for {b.quantity || group.totalBuildings} communit{(b.quantity || group.totalBuildings) === 1 ? "y" : "ies"}, billed {b.interval === "year" ? "yearly" : "monthly"}
-            {b.status === "past_due" ? ". The last payment failed: update the card." : b.status === "trialing" ? " (in trial)." : "."} New communities are added to the invoice automatically.
+            {b.status === "past_due"
+              ? "The last payment failed: update the card under Cards and invoices."
+              : `Paying ${per === "year" ? "yearly" : "monthly"}${b.status === "trialing" ? " (in trial)" : ""}. Changing a community's plan or adding one updates the invoice right away; Stripe charges or credits the difference for the rest of the ${per}.`}
           </Alert>
-        ) : (
-          <Typography sx={{ fontSize: 14, color: IOS.secondary, mb: 2 }}>Not set up yet. Communities that pay on their own keep doing so until they're moved over.</Typography>
         )}
-        <Box sx={{ display: "flex", gap: 2, alignItems: "center", flexWrap: "wrap", mb: 2 }}>
-          {!paying && (
-            <TextField
-              label="Communities to pay for"
-              type="number"
-              size="small"
-              value={count}
-              onChange={(e) => setCount(e.target.value)}
-              onBlur={() => setCount(n)}
-              inputProps={{ min, max: 500 }}
-              helperText={min > 1 ? `At least the ${min} in your group` : "Set up the rest whenever you're ready"}
-              sx={{ width: 220 }}
-            />
-          )}
-          <ToggleButtonGroup exclusive size="small" value={interval} onChange={(_, v) => v && setInterval(v)}>
+        {!paying && (
+          <ToggleButtonGroup exclusive size="small" value={interval} onChange={(_, v) => v && setInterval(v)} sx={{ mb: 2 }}>
             <ToggleButton value="month">Monthly</ToggleButton>
             <ToggleButton value="year">Yearly</ToggleButton>
           </ToggleButtonGroup>
+        )}
+
+        <Box sx={{ overflowX: "auto", mx: -1 }}>
+          <Box
+            component="table"
+            sx={{
+              width: "100%",
+              borderCollapse: "collapse",
+              fontSize: 14,
+              "& th": { textAlign: "left", fontSize: 12, fontWeight: 600, color: IOS.secondary, p: "8px", borderBottom: `1px solid ${IOS.separator}`, whiteSpace: "nowrap" },
+              "& td": { p: "8px", borderBottom: `1px solid ${IOS.hairline}`, verticalAlign: "middle", ...num },
+            }}
+          >
+            <thead>
+              <tr>
+                <th>Community</th>
+                <th>Staff</th>
+                <th>Plan</th>
+                <Box component="th" sx={{ textAlign: "right !important" }}>Per {per}</Box>
+              </tr>
+            </thead>
+            <tbody>
+              {b.communities.map((c) => {
+                const line = quote.lines.find((l) => l.plan === c.plan);
+                const over = c.activeStaff > (limitOf(c.plan) || Infinity);
+                const roomy = !over && c.suggested !== c.plan && b.plans.findIndex((p) => p.key === c.suggested) < b.plans.findIndex((p) => p.key === c.plan);
+                return (
+                  <tr key={c._id}>
+                    <td>
+                      <Typography sx={{ fontWeight: 650, fontSize: 14 }}>{c.name}</Typography>
+                      {c.paysOnItsOwn && <Typography sx={{ fontSize: 12, color: IOS.orangeText }}>Pays on its own. Contact us to move it onto the group invoice.</Typography>}
+                      {over && <Typography sx={{ fontSize: 12, color: IOS.redText }}>Over {PLAN_LABEL[c.plan]}'s {limitOf(c.plan)} staff: move it to {PLAN_LABEL[c.suggested]}.</Typography>}
+                      {roomy && c.activeStaff > 0 && <Typography sx={{ fontSize: 12, color: IOS.secondary }}>{PLAN_LABEL[c.suggested]} would fit its {c.activeStaff} staff.</Typography>}
+                    </td>
+                    <Box component="td" sx={{ color: IOS.secondary, whiteSpace: "nowrap" }}>{staffText(c)}</Box>
+                    <td>
+                      {c.paysOnItsOwn ? (
+                        "–"
+                      ) : (
+                        <TextField select size="small" value={c.plan} disabled={busy} onChange={(e) => choosePlan(c, e.target.value)} sx={{ minWidth: 200 }} inputProps={{ "aria-label": `${c.name} plan` }}>
+                          {b.plans.map((p) => (
+                            <MenuItem key={p.key} value={p.key}>
+                              {p.label} (up to {p.staff} staff){p.key === c.suggested ? " · fits" : ""}
+                            </MenuItem>
+                          ))}
+                        </TextField>
+                      )}
+                    </td>
+                    <Box component="td" sx={{ textAlign: "right", whiteSpace: "nowrap" }}>
+                      {c.paysOnItsOwn || !line ? "–" : (
+                        <>
+                          {money(line.each / 100)}
+                          {quote.off ? <Typography component="span" sx={{ fontSize: 12, color: IOS.secondary, ml: 0.75, textDecoration: "line-through" }}>{money(line.listEach / 100)}</Typography> : null}
+                        </>
+                      )}
+                    </Box>
+                  </tr>
+                );
+              })}
+            </tbody>
+          </Box>
         </Box>
-        <Box sx={{ display: "grid", gridTemplateColumns: { xs: "1fr", md: "repeat(3, minmax(0, 1fr))" }, gap: 1.5 }}>
-          {b.quotes.map((q) => {
-            const quote = paying ? q[interval] : priceFor(q);
-            const current = paying && b.plan === q.plan && b.interval === interval;
-            return (
-              <Box key={q.plan} sx={{ p: 2, borderRadius: IOS.radius.cell, border: `1px solid ${current ? IOS.blue : IOS.separator}` }}>
-                <Typography sx={{ fontWeight: 700 }}>{PLAN_LABEL[q.plan]}</Typography>
-                <Typography sx={{ fontSize: 13, color: IOS.secondary }}>Up to {PLAN_STAFF[q.plan]} staff per community</Typography>
-                <Typography sx={{ fontSize: 26, fontWeight: 800, mt: 1, ...num }}>{money(quote.total / 100)}</Typography>
-                <Typography sx={{ fontSize: 13, color: IOS.secondary, ...num }}>
-                  per {interval === "year" ? "year" : "month"}: {quote.buildings} × {money(quote.each / 100)}
-                  {quote.off ? ` (${Math.round(quote.off * 100)}% off ${money(quote.listEach / 100)})` : ""}
-                </Typography>
-                {!paying && (
-                  <Button variant="contained" fullWidth sx={{ mt: 1.5 }} disabled={busy} onClick={() => checkout(q.plan)}>
-                    {trial ? `Start ${trial}-day trial` : `Choose ${PLAN_LABEL[q.plan]}`}
-                  </Button>
-                )}
-                {current && <Typography sx={{ mt: 1.5, fontSize: 13, fontWeight: 600, color: IOS.blue }}>Your plan</Typography>}
-              </Box>
-            );
-          })}
+
+        <Box sx={{ display: "flex", justifyContent: "space-between", alignItems: "flex-end", gap: 2, flexWrap: "wrap", mt: 2 }}>
+          <Box>
+            <Typography sx={{ fontSize: 13, color: IOS.secondary, ...num }}>
+              {quote.lines.map((l) => `${PLAN_LABEL[l.plan]} × ${l.quantity}`).join(" · ")}
+              {quote.off ? ` · ${Math.round(quote.off * 100)}% off for ${quote.n} communities` : ""}
+            </Typography>
+            <Typography sx={{ fontSize: 28, fontWeight: 800, ...num }}>
+              {money(quote.total / 100)}
+              <Typography component="span" sx={{ fontSize: 15, color: IOS.secondary, fontWeight: 600 }}>{` per ${per}`}</Typography>
+            </Typography>
+          </Box>
+          {!paying && (
+            <Button variant="contained" size="large" disabled={busy || !onInvoice.length} onClick={checkout}>
+              {trial ? `Start ${trial}-day trial` : "Continue to payment"}
+            </Button>
+          )}
         </Box>
-        {paying ? (
-          <Typography sx={{ fontSize: 13, color: IOS.secondary, mt: 1.5 }}>To change plans, use Cards and invoices or contact us.</Typography>
-        ) : (
+        {!paying && (
           <Typography sx={{ fontSize: 13, color: IOS.secondary, mt: 1.5 }}>
-            {trial ? `Card on file, nothing charged for ${trial} days. ` : ""}Every community gets the plan right away; add the rest from Communities. Adding more than you pay for raises the invoice automatically.
+            {trial ? `Card on file, nothing charged for ${trial} days. ` : ""}
+            Each community gets its plan and limits right away. {notAddedYet ? `You said you run ${b.plannedCommunities}: add the other ${notAddedYet} under Communities to include them. ` : ""}Adding a community later puts it on the invoice automatically.
           </Typography>
         )}
       </Section>
+
+      <Dialog open={Boolean(confirm)} onClose={() => setConfirm(null)} fullWidth maxWidth="xs">
+        <DialogTitle>Move {confirm?.community.name} to {PLAN_LABEL[confirm?.plan]}?</DialogTitle>
+        {confirm && (
+          <DialogContent sx={{ display: "grid", gap: 1 }}>
+            <Typography sx={{ ...num }}>
+              The group invoice goes from {money(confirm.before / 100)} to <strong>{money(confirm.after / 100)}</strong> per {per}.
+            </Typography>
+            <Typography sx={{ fontSize: 13.5, color: IOS.secondary }}>
+              Stripe {confirm.after > confirm.before ? "charges" : "credits"} the difference for the rest of this {per}. Its limits change right away: up to {limitOf(confirm.plan)} staff.
+            </Typography>
+          </DialogContent>
+        )}
+        <DialogActions>
+          <Button onClick={() => setConfirm(null)}>Cancel</Button>
+          <Button variant="contained" disabled={busy} onClick={() => savePlan(confirm.community, confirm.plan)}>
+            Change plan
+          </Button>
+        </DialogActions>
+      </Dialog>
 
       <Section title="Monday group email" note="Every Monday at 7 a.m., group owners and admins get one email: every community's week, overtime coming, staffing against target and what needs attention.">
         <Box sx={{ display: "flex", alignItems: "center", gap: 2, flexWrap: "wrap" }}>

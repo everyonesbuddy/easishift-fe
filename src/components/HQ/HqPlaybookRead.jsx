@@ -123,9 +123,9 @@ export default function HqPlaybookRead({ reloadKey }) {
       <PlayAtAGlance />
       <P>{meta.connect}</P>
 
-      <H sub="Department heads (the DON, staffing coordinator, dietary manager) are our champions: they build the schedule, use WiserShifts and ask for it. Executive directors and administrators sign off, and say yes fastest when their own department head is asking. Each buyer has its own page under Strategy, with the campaigns that reach them.">Who we sell to</H>
+      <H sub="Group leaders first: the COO, VP of operations, regional director or owner of a group of 3 to 20 communities decides for every building. Department heads are still our champions inside a building and our way into its group. Executive directors and administrators run their own building once the group says yes. Each buyer has its own page under Strategy, with the campaigns that reach them.">Who we sell to</H>
       <Box sx={{ display: "grid", gridTemplateColumns: { xs: "1fr", md: "repeat(3, 1fr)" }, gap: 1.5 }}>
-        {(meta.buyers || []).map((b) => {
+        {[...(meta.buyers || [])].sort((a, b) => (a.key === "operator" ? -1 : b.key === "operator" ? 1 : 0)).map((b) => {
           const color = AUDIENCES[b.key]?.color || IOS.blue;
           return (
             <Box key={b.key} sx={{ p: 2, borderRadius: IOS.radius.card, bgcolor: IOS.surface, border: `1px solid ${IOS.hairline}`, borderTop: `4px solid ${color}`, breakInside: "avoid" }}>

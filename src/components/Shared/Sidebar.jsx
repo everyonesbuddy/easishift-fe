@@ -36,6 +36,7 @@ import {
   MdEventBusy,
   MdCreditCard,
   MdExpandMore,
+  MdAdminPanelSettings,
 } from "react-icons/md";
 import logo from "../../assets/logos/wiserShifts-logo-dark.svg";
 import { useAuth } from "../../context/AuthContext";
@@ -69,9 +70,6 @@ function Sidebar({ mobileOpen, onMobileClose }) {
     can("facility_preferences.view") || can("facility_preferences.manage");
 
   const menuItems = [
-    ...(inGroup
-      ? [{ id: "group", icon: MdApartment, label: "Group overview", to: "/group" }]
-      : []),
     { id: "today", icon: MdToday, label: "Today", to: "/dashboard" },
     ...(can("labor.view")
       ? [{ id: "labor", icon: MdInsights, label: "Labor", to: "/labor" }]
@@ -218,13 +216,34 @@ function Sidebar({ mobileOpen, onMobileClose }) {
       bgcolor: active ? darken(primaryColor, 0.12) : theme.palette.action.hover,
     },
   });
+  // Group pages: the whole group, kept apart from the community's own pages.
+  const groupTab = activePath === "/group" ? new URLSearchParams(location.search).get("tab") || "overview" : null;
+  const groupItems = inGroup
+    ? [
+        { id: "group", icon: MdApartment, label: "Group overview", to: "/group", active: groupTab === "overview" },
+        ...(group?.canManage
+          ? [{ id: "group-manage", icon: MdAdminPanelSettings, label: "Manage group", to: "/group?tab=communities", active: Boolean(groupTab && groupTab !== "overview") }]
+          : []),
+      ]
+    : [];
+  const sectionLabelSx = {
+    fontSize: 10.5,
+    fontWeight: 600,
+    letterSpacing: "0.06em",
+    opacity: 0.6,
+    color: sidebarText,
+    whiteSpace: "nowrap",
+    overflow: "hidden",
+    textOverflow: "ellipsis",
+  };
+
   const navItem = (item, indent = false) => {
     const Icon = item.icon;
     return (
       <ListItem key={item.id} disablePadding sx={{ mb: 0.25 }}>
         <ListItemButton
           onClick={() => navigate(item.to)}
-          sx={{ ...navButtonSx(activePath === item.to), ...(indent ? { pl: 3.25 } : {}) }}
+          sx={{ ...navButtonSx(item.active ?? activePath === item.to), ...(indent ? { pl: 3.25 } : {}) }}
         >
           <ListItemIcon sx={{ minWidth: 24, color: "inherit" }}>
             <Icon size={16} />
@@ -293,7 +312,15 @@ function Sidebar({ mobileOpen, onMobileClose }) {
         )}
       </Box>
 
-      {inGroup && <BuildingSwitcher group={group} textColor={sidebarText} />}
+      {inGroup && (
+        <Box sx={{ px: 2, pt: 1.25, pb: 1.25, borderBottom: `1px solid ${theme.palette.action.disabledBackground}` }}>
+          <Typography component="div" sx={sectionLabelSx}>
+            {(group?.group?.name || "Your group").toUpperCase()}
+          </Typography>
+          <List sx={{ p: 0, mt: 0.5 }}>{groupItems.map((item) => navItem(item))}</List>
+        </Box>
+      )}
+      {inGroup && <BuildingSwitcher group={group} textColor={sidebarText} label="COMMUNITY" />}
 
       {/* Navigation (scrolls only on short screens, with a thin bar) */}
       <Box

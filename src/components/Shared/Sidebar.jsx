@@ -12,13 +12,14 @@ import {
   IconButton,
   Menu,
   MenuItem,
+  Collapse,
+  Tooltip,
 } from "@mui/material";
 import {
   MdToday,
   MdInsights,
   MdCalendarToday,
   MdPeople,
-  MdSchedule,
   MdMessage,
   MdSettings,
   MdSwapHoriz,
@@ -31,6 +32,10 @@ import {
   MdFileDownload,
   MdPalette,
   MdApartment,
+  MdViewWeek,
+  MdEventBusy,
+  MdCreditCard,
+  MdExpandMore,
 } from "react-icons/md";
 import logo from "../../assets/logos/wiserShifts-logo-dark.svg";
 import { useAuth } from "../../context/AuthContext";
@@ -75,7 +80,7 @@ function Sidebar({ mobileOpen, onMobileClose }) {
       ? [
           {
             id: "weekly-needs",
-            icon: MdTune,
+            icon: MdViewWeek,
             label: "Weekly Needs",
             to: "/staffing-template",
           },
@@ -118,31 +123,11 @@ function Sidebar({ mobileOpen, onMobileClose }) {
           },
         ]
       : []),
-    ...(canViewFacilityPreferences
-      ? [
-          {
-            id: "facility-preferences",
-            icon: MdTune,
-            label: "Facility Preferences",
-            to: "/facility-preferences",
-          },
-        ]
-      : []),
-    ...(can("tenant.settings") && hasFeature("branding")
-      ? [
-          {
-            id: "tenant-branding",
-            icon: MdPalette,
-            label: "Tenant Branding",
-            to: "/tenant-branding",
-          },
-        ]
-      : []),
     ...(can("timeoff.review")
       ? [
           {
             id: "timeoff-decisions",
-            icon: MdSchedule,
+            icon: MdEventBusy,
             label: "Time Off Decisions",
             to: "/timeoff-decisions",
           },
@@ -181,11 +166,35 @@ function Sidebar({ mobileOpen, onMobileClose }) {
     ...(hasFeature("messaging")
       ? [{ id: "messages", icon: MdMessage, label: "Messages", to: "/messages" }]
       : []),
+  ];
+  // Facility setup and billing: visited now and then, so tucked into one
+  // "Settings" row that opens in place (and stays open on those pages).
+  const settingsItems = [
+    ...(canViewFacilityPreferences
+      ? [
+          {
+            id: "facility-preferences",
+            icon: MdTune,
+            label: "Facility Preferences",
+            to: "/facility-preferences",
+          },
+        ]
+      : []),
+    ...(can("tenant.settings") && hasFeature("branding")
+      ? [
+          {
+            id: "tenant-branding",
+            icon: MdPalette,
+            label: "Tenant Branding",
+            to: "/tenant-branding",
+          },
+        ]
+      : []),
     ...(can("billing.manage")
       ? [
           {
             id: "subscription",
-            icon: MdSettings,
+            icon: MdCreditCard,
             label: "Plan & Billing",
             to: "/billing",
           },
@@ -193,6 +202,41 @@ function Sidebar({ mobileOpen, onMobileClose }) {
       : []),
   ];
   const activePath = location.pathname;
+  const inSettings = settingsItems.some((item) => item.to === activePath);
+  const [settingsOpen, setSettingsOpen] = useState(inSettings);
+  const showSettings = settingsOpen || inSettings;
+
+  const navButtonSx = (active) => ({
+    borderRadius: 2,
+    px: 1.25,
+    py: 0.55,
+    gap: 0.75,
+    color: sidebarText,
+    bgcolor: active ? primaryColor : "transparent",
+    transition: "background-color 0.2s ease",
+    "&:hover": {
+      bgcolor: active ? darken(primaryColor, 0.12) : theme.palette.action.hover,
+    },
+  });
+  const navItem = (item, indent = false) => {
+    const Icon = item.icon;
+    return (
+      <ListItem key={item.id} disablePadding sx={{ mb: 0.25 }}>
+        <ListItemButton
+          onClick={() => navigate(item.to)}
+          sx={{ ...navButtonSx(activePath === item.to), ...(indent ? { pl: 3.25 } : {}) }}
+        >
+          <ListItemIcon sx={{ minWidth: 24, color: "inherit" }}>
+            <Icon size={16} />
+          </ListItemIcon>
+          <ListItemText
+            primary={item.label}
+            primaryTypographyProps={{ fontSize: "0.74rem" }}
+          />
+        </ListItemButton>
+      </ListItem>
+    );
+  };
 
   return (
     <Drawer
@@ -216,7 +260,8 @@ function Sidebar({ mobileOpen, onMobileClose }) {
       {/* Logo / Header */}
       <Box
         sx={{
-          p: 2,
+          px: 2,
+          py: 1.25,
           borderBottom: `1px solid ${theme.palette.action.disabledBackground}`,
           display: "flex",
           alignItems: "center",
@@ -230,8 +275,8 @@ function Sidebar({ mobileOpen, onMobileClose }) {
             src={publicBranding?.logoUrl || logo}
             alt={publicBranding?.displayName || "Wisershifts logo"}
             sx={{
-              width: 180,
-              maxHeight: 48,
+              width: 160,
+              maxHeight: 40,
               height: "auto",
               display: "block",
               objectFit: "contain",
@@ -250,85 +295,62 @@ function Sidebar({ mobileOpen, onMobileClose }) {
 
       {inGroup && <BuildingSwitcher group={group} textColor={sidebarText} />}
 
-      {/* Navigation */}
-      <Box sx={{ flex: 1, overflowY: "auto", p: 2 }}>
+      {/* Navigation (scrolls only on short screens, with a thin bar) */}
+      <Box
+        data-nav
+        sx={{
+          flex: 1,
+          overflowY: "auto",
+          px: 2,
+          py: 1.25,
+          scrollbarWidth: "thin",
+          scrollbarColor: "rgba(255,255,255,0.18) transparent",
+          "&::-webkit-scrollbar": { width: 6 },
+          "&::-webkit-scrollbar-thumb": { bgcolor: "rgba(255,255,255,0.18)", borderRadius: 3 },
+        }}
+      >
         <List sx={{ p: 0 }}>
-          {menuItems.map((item) => {
-            const Icon = item.icon;
-            const isActive = activePath === item.to;
-
-            return (
-              <ListItem key={item.id} disablePadding sx={{ mb: 0.25 }}>
+          {menuItems.map((item) => navItem(item))}
+          {settingsItems.length > 0 && (
+            <>
+              <ListItem disablePadding sx={{ mb: 0.25 }}>
                 <ListItemButton
-                  onClick={() => navigate(item.to)}
-                  sx={{
-                    borderRadius: 2,
-                    px: 1.25,
-                    py: 0.65,
-                    gap: 0.75,
-                    color: sidebarText,
-                    bgcolor: isActive ? primaryColor : "transparent",
-                    transition: "background-color 0.2s ease",
-                    "&:hover": {
-                      bgcolor: isActive
-                        ? darken(primaryColor, 0.12)
-                        : theme.palette.action.hover,
-                    },
-                  }}
+                  onClick={() => setSettingsOpen((v) => !v)}
+                  aria-expanded={showSettings}
+                  sx={navButtonSx(false)}
                 >
                   <ListItemIcon sx={{ minWidth: 24, color: "inherit" }}>
-                    <Icon size={16} />
+                    <MdSettings size={16} />
                   </ListItemIcon>
                   <ListItemText
-                    primary={item.label}
+                    primary="Settings"
                     primaryTypographyProps={{ fontSize: "0.74rem" }}
+                  />
+                  <MdExpandMore
+                    size={16}
+                    style={{
+                      opacity: 0.7,
+                      transition: "transform 0.2s ease",
+                      transform: showSettings ? "rotate(180deg)" : "none",
+                    }}
                   />
                 </ListItemButton>
               </ListItem>
-            );
-          })}
-        </List>
-      </Box>
-
-      {/* Help Section */}
-      <Box sx={{ px: 2, pb: 1 }}>
-        <List sx={{ p: 0 }}>
-          <ListItem disablePadding>
-            <ListItemButton
-              onClick={() => navigate("/how-to-use")}
-              sx={{
-                borderRadius: 2,
-                px: 1.25,
-                py: 0.65,
-                gap: 0.75,
-                color: sidebarText,
-                bgcolor:
-                  activePath === "/how-to-use" ? primaryColor : "transparent",
-                transition: "background-color 0.2s ease",
-                "&:hover": {
-                  bgcolor:
-                    activePath === "/how-to-use"
-                      ? darken(primaryColor, 0.12)
-                      : theme.palette.action.hover,
-                },
-              }}
-            >
-              <ListItemIcon sx={{ minWidth: 24, color: "inherit" }}>
-                <MdHelpOutline size={16} />
-              </ListItemIcon>
-              <ListItemText
-                primary="How to Use"
-                primaryTypographyProps={{ fontSize: "0.74rem" }}
-              />
-            </ListItemButton>
-          </ListItem>
+              <Collapse in={showSettings} timeout="auto" unmountOnExit>
+                <List sx={{ p: 0 }}>
+                  {settingsItems.map((item) => navItem(item, true))}
+                </List>
+              </Collapse>
+            </>
+          )}
         </List>
       </Box>
 
       {/* User Footer */}
       <Box
         sx={{
-          p: 2,
+          px: 2,
+          py: 1,
           borderTop: `1px solid ${theme.palette.action.disabledBackground}`,
         }}
       >
@@ -336,9 +358,9 @@ function Sidebar({ mobileOpen, onMobileClose }) {
           sx={{
             display: "flex",
             alignItems: "center",
-            gap: 1.5,
-            px: 2,
-            py: 1.5,
+            gap: 1.25,
+            px: 0.5,
+            py: 0.5,
             position: "relative",
           }}
         >
@@ -346,17 +368,19 @@ function Sidebar({ mobileOpen, onMobileClose }) {
             sx={{
               bgcolor: primaryColor,
               color: theme.palette.getContrastText(primaryColor),
-              width: 40,
-              height: 40,
+              width: 32,
+              height: 32,
             }}
           >
-            <MdAccountCircle size={24} />
+            <MdAccountCircle size={20} />
           </Avatar>
           <Box sx={{ flex: 1, minWidth: 0 }}>
             <Typography
               variant="body2"
               sx={{
                 color: sidebarText,
+                fontSize: "0.8rem",
+                lineHeight: 1.3,
                 overflow: "hidden",
                 textOverflow: "ellipsis",
                 whiteSpace: "nowrap",
@@ -369,6 +393,7 @@ function Sidebar({ mobileOpen, onMobileClose }) {
               sx={{
                 color: sidebarText,
                 opacity: 0.72,
+                fontSize: "0.7rem",
                 overflow: "hidden",
                 textOverflow: "ellipsis",
                 whiteSpace: "nowrap",
@@ -378,8 +403,23 @@ function Sidebar({ mobileOpen, onMobileClose }) {
               {user?.email || ""}
             </Typography>
           </Box>
+          <Tooltip title="How to use WiserShifts">
+            <IconButton
+              size="small"
+              aria-label="How to use"
+              onClick={() => navigate("/how-to-use")}
+              sx={{
+                color: sidebarText,
+                bgcolor: activePath === "/how-to-use" ? primaryColor : "transparent",
+                "&:hover": { opacity: 0.8 },
+              }}
+            >
+              <MdHelpOutline size={18} />
+            </IconButton>
+          </Tooltip>
           <IconButton
             size="small"
+            aria-label="Account menu"
             onClick={(e) => setAnchorEl(e.currentTarget)}
             sx={{ color: sidebarText, "&:hover": { opacity: 0.8 } }}
           >

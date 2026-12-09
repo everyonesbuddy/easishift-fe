@@ -209,7 +209,37 @@ function Overview({ data, includeCosts, onFloat }) {
 // ---------- communities ----------
 
 function Communities({ group, canManage, onChanged }) {
-  const { facilityPreferences } = useAuth();
+  const { facilityPreferences, refreshSession } = useAuth();
+  const [removing, setRemoving] = useState(null); // community
+  const [closing, setClosing] = useState(false);
+  const paying = ["active", "trialing", "past_due"].includes(group.billing?.status);
+  const removeIt = async () => {
+    setBusy(true);
+    try {
+      const r = await api.delete(`/groups/buildings/${removing._id}`);
+      toast.success(`${removing.name} is its own facility now.`);
+      setRemoving(null);
+      if (r.data.reopenTenantId) return switchBuilding(r.data.reopenTenantId, "/group?tab=communities");
+      onChanged();
+    } catch (err) {
+      toast.error(errText(err, "Couldn't take it out of the group"), { autoClose: 9000 });
+    } finally {
+      setBusy(false);
+    }
+  };
+  const closeIt = async () => {
+    setBusy(true);
+    try {
+      const r = await api.post("/groups/close");
+      toast.success(`The group is closed. ${r.data.community.name} is a single facility again.`);
+      clearGroupCache();
+      await refreshSession();
+      window.location.assign("/dashboard");
+    } catch (err) {
+      toast.error(errText(err, "Couldn't close the group"), { autoClose: 9000 });
+      setBusy(false);
+    }
+  };
   const [adding, setAdding] = useState(false);
   const [form, setForm] = useState({ name: "", facilityType: "assisted_living", timezone: "", estimatedStaff: "" });
   // Plan it would be on: the smallest that fits its staff (Starter 50, Growth 100, Premium 150).
@@ -327,9 +357,64 @@ function Communities({ group, canManage, onChanged }) {
               </IconButton>
             )}
             <Button onClick={() => switchBuilding(b._id, b.setupDone ? "/dashboard" : "/setup")}>{b.setupDone ? "Open" : "Set up"}</Button>
+            {canManage && group.totalBuildings > 1 && (
+              <Button color="inherit" onClick={() => setRemoving(b)} sx={{ color: IOS.secondary }}>
+                Remove
+              </Button>
+            )}
           </Box>
         ))}
       </Box>
+
+      {group.role === "group_owner" && group.totalBuildings === 1 && (
+        <Box sx={{ mt: 2, p: 1.5, borderRadius: IOS.radius.cell, border: `1px dashed ${IOS.separator}`, display: "flex", gap: 1.5, alignItems: "center", flexWrap: "wrap" }}>
+          <Typography sx={{ fontSize: 13.5, color: IOS.secondary, flex: "1 1 260px" }}>
+            Down to one community? Close the group and it goes back to being a single facility.
+          </Typography>
+          <Button color="error" onClick={() => setClosing(true)}>Close the group</Button>
+        </Box>
+      )}
+
+      <Dialog open={Boolean(removing)} onClose={() => !busy && setRemoving(null)} fullWidth maxWidth="sm">
+        <DialogTitle>Take {removing?.name} out of the group?</DialogTitle>
+        <DialogContent sx={{ display: "grid", gap: 1.25 }}>
+          <Typography>
+            It becomes its own facility again. Its schedule, staff, history and its own team's logins stay exactly as they are.
+          </Typography>
+          <Typography>Group people lose access to it, and it leaves the group overview and the Monday email.</Typography>
+          {paying && (
+            <Alert severity="info">
+              Its line comes off the group invoice, and Stripe credits the unused part of this period. The discount is rechecked for the communities left. It's on Free until its owner or administrator picks a plan.
+            </Alert>
+          )}
+        </DialogContent>
+        <DialogActions>
+          <Button onClick={() => setRemoving(null)} disabled={busy}>Cancel</Button>
+          <Button variant="contained" color="error" disabled={busy} onClick={removeIt}>
+            {busy ? "Removing…" : "Take it out of the group"}
+          </Button>
+        </DialogActions>
+      </Dialog>
+
+      <Dialog open={closing} onClose={() => !busy && setClosing(false)} fullWidth maxWidth="sm">
+        <DialogTitle>Close the group?</DialogTitle>
+        <DialogContent sx={{ display: "grid", gap: 1.25 }}>
+          <Typography>
+            {group.buildings[0]?.name} becomes a single facility again, with everything in it kept. Group-level logins (group admins, regionals, viewers) are switched off; its own team keeps theirs.
+          </Typography>
+          {paying && (
+            <Alert severity="info">
+              The group's subscription becomes {group.buildings[0]?.name}'s own: same card, same billing date, at its plan's normal price.
+            </Alert>
+          )}
+        </DialogContent>
+        <DialogActions>
+          <Button onClick={() => setClosing(false)} disabled={busy}>Cancel</Button>
+          <Button variant="contained" color="error" disabled={busy} onClick={closeIt}>
+            {busy ? "Closing…" : "Close the group"}
+          </Button>
+        </DialogActions>
+      </Dialog>
 
       <Dialog open={Boolean(invite)} onClose={() => setInvite(null)} fullWidth maxWidth="xs">
         <DialogTitle>Invite to {invite?.building.name}</DialogTitle>

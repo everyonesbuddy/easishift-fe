@@ -7,7 +7,7 @@ import { switchBuilding } from "../../utils/group";
  * Sidebar picker for people with a group role: which community the app is
  * showing. Changing it reopens the app on that community.
  */
-export default function BuildingSwitcher({ group, textColor }) {
+export default function BuildingSwitcher({ group, textColor, label }) {
   const { tenant } = useAuth();
   const [busy, setBusy] = useState(false);
   if (!group?.group || !group.buildings?.length) return null;
@@ -15,9 +15,9 @@ export default function BuildingSwitcher({ group, textColor }) {
   const known = group.buildings.some((b) => String(b._id) === current);
 
   return (
-    <Box sx={{ px: 2, pt: 1.5 }}>
-      <Typography component="label" htmlFor="building-switcher" sx={{ fontSize: 11, fontWeight: 600, letterSpacing: "0.06em", opacity: 0.6, color: textColor }}>
-        {group.group.name.toUpperCase()}
+    <Box sx={{ px: 2, pt: 1.25 }}>
+      <Typography component="label" htmlFor="building-switcher" sx={{ fontSize: 10.5, fontWeight: 600, letterSpacing: "0.06em", opacity: 0.6, color: textColor }}>
+        {label || group.group.name.toUpperCase()}
       </Typography>
       <Select
         id="building-switcher"
@@ -35,9 +35,10 @@ export default function BuildingSwitcher({ group, textColor }) {
           }
         }}
         sx={{
-          mt: 0.5,
+          mt: 0.25,
           color: textColor,
-          fontSize: 14,
+          fontSize: 13,
+          ".MuiSelect-select": { py: 0.75 },
           fontWeight: 600,
           bgcolor: "rgba(255,255,255,0.06)",
           ".MuiOutlinedInput-notchedOutline": { borderColor: "rgba(255,255,255,0.18)" },

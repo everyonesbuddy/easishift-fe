@@ -118,7 +118,7 @@ export default function HqHistory() {
 
   const t = data?.totals;
   return (
-    <Box sx={{ display: "grid", gap: 2 }}>
+    <Box sx={{ display: "grid", gridTemplateColumns: "minmax(0, 1fr)", gap: 2 }}>
       <Box sx={{ bgcolor: IOS.surface, border: `1px solid ${IOS.hairline}`, borderRadius: IOS.radius.card, p: { xs: 2, md: 2.5 } }}>
         <Typography sx={{ fontSize: 13, fontWeight: 700, color: IOS.secondary }}>{data ? data.range.span : " "}</Typography>
         <Typography sx={{ fontSize: 26, fontWeight: 800, letterSpacing: "-0.02em", mt: 0.25 }}>{data ? `What got done: ${data.range.label.toLowerCase()}` : "What got done"}</Typography>
@@ -160,7 +160,7 @@ export default function HqHistory() {
       )}
       {data && !data.plays.length && <Empty>Nothing was logged in this period.</Empty>}
       {data && data.plays.length > 0 && (
-        <Box sx={{ display: "grid", gap: 1.25 }}>
+        <Box sx={{ display: "grid", gridTemplateColumns: "minmax(0, 1fr)", gap: 1.25 }}>
           <Typography sx={{ fontSize: 13, color: IOS.secondary }}>
             Each campaign against its target for this period{data.range.days === 7 ? "." : ` (its weekly target × ${Math.round((data.range.days / 7) * 10) / 10} weeks).`}
           </Typography>

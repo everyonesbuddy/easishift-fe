@@ -147,14 +147,14 @@ export default function HqFacilities({ reloadKey, onChanged }) {
         </Box>
       }
     >
-      <Box sx={{ display: "flex", gap: 0.5, mb: 2, p: 0.5, bgcolor: IOS.fill, borderRadius: IOS.radius.round, width: "fit-content" }}>
+      <Box sx={{ display: "flex", gap: 0.5, mb: 2, p: 0.5, bgcolor: IOS.fill, borderRadius: IOS.radius.round, width: "fit-content", maxWidth: "100%", overflowX: "auto", scrollbarWidth: "none" }}>
         {[
           ["group", "Groups"],
           ["building", "All facilities"],
           ["company", "Companies"],
           ["tests", "Tests"],
         ].map(([k, label]) => (
-          <Button key={k} size="small" onClick={() => view(k)} sx={{ textTransform: "none", borderRadius: IOS.radius.round, px: 2, bgcolor: filters.kind === k ? IOS.surface : "transparent", color: filters.kind === k ? IOS.ink : IOS.secondary, fontWeight: filters.kind === k ? 700 : 500, boxShadow: filters.kind === k ? "0 1px 3px rgba(0,0,0,0.12)" : "none" }}>
+          <Button key={k} size="small" onClick={() => view(k)} sx={{ textTransform: "none", borderRadius: IOS.radius.round, px: { xs: 1.5, sm: 2 }, whiteSpace: "nowrap", flexShrink: 0, bgcolor: filters.kind === k ? IOS.surface : "transparent", color: filters.kind === k ? IOS.ink : IOS.secondary, fontWeight: filters.kind === k ? 700 : 500, boxShadow: filters.kind === k ? "0 1px 3px rgba(0,0,0,0.12)" : "none" }}>
             {label}
           </Button>
         ))}

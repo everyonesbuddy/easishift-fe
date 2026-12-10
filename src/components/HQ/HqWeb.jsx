@@ -88,7 +88,7 @@ export default function HqWeb({ reloadKey }) {
   const botPaths = new Set(bots.pages.map((p) => p.path));
 
   return (
-    <Box sx={{ display: "grid", gap: 2 }}>
+    <Box sx={{ display: "grid", gridTemplateColumns: "minmax(0, 1fr)", gap: 2 }}>
       <Box sx={{ display: "flex", justifyContent: "flex-end" }}>
         <Button size="small" startIcon={<FiRefreshCw />} onClick={() => setRefresh((r) => r + 1)} sx={{ textTransform: "none" }}>
           Refresh from Google

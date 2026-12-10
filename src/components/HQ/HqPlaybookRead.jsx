@@ -38,11 +38,11 @@ function EditText({ meta, onSaved, onCancel }) {
   const setBuyer = (i, k, v) => setM({ ...m, buyers: m.buyers.map((b, j) => (j === i ? { ...b, [k]: v } : b)) });
   const setChannel = (i, v) => setM({ ...m, channels: m.channels.map((c, j) => (j === i ? { ...c, why: v } : c)) });
   return (
-    <Box sx={{ display: "grid", gap: 2, maxWidth: 900 }}>
+    <Box sx={{ display: "grid", gridTemplateColumns: "minmax(0, 1fr)", gap: 2, maxWidth: 900 }}>
       <TextField {...f} minRows={4} label="How we sell" value={m.overview || ""} onChange={(e) => setM({ ...m, overview: e.target.value })} />
       <TextField {...f} minRows={3} label="How the channels connect" value={m.connect || ""} onChange={(e) => setM({ ...m, connect: e.target.value })} />
       {(m.buyers || []).map((b, i) => (
-        <Box key={b.key || i} sx={{ display: "grid", gap: 1, p: 1.5, bgcolor: IOS.canvas, borderRadius: IOS.radius.cell }}>
+        <Box key={b.key || i} sx={{ display: "grid", gridTemplateColumns: "minmax(0, 1fr)", gap: 1, p: 1.5, bgcolor: IOS.canvas, borderRadius: IOS.radius.cell }}>
           <TextField {...f} multiline={false} label="Buyer" value={b.name} onChange={(e) => setBuyer(i, "name", e.target.value)} />
           {[
             ["who", "Who they are"],

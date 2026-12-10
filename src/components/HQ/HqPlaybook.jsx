@@ -84,7 +84,7 @@ function WeekPlan({ meta, onSaved }) {
         </Box>
       ))}
       {edit && (
-        <Box sx={{ mt: 2, display: "grid", gap: 1 }}>
+        <Box sx={{ mt: 2, display: "grid", gridTemplateColumns: "minmax(0, 1fr)", gap: 1 }}>
           <TextField {...f} label="Note" value={m.note} onChange={(e) => setM({ ...m, note: e.target.value })} />
           <Box sx={{ display: "flex", gap: 1 }}>
             <Button variant="contained" disableElevation onClick={save}>Save</Button>
@@ -132,7 +132,7 @@ export default function HqPlaybook({ reloadKey, audiences = null }) {
   const thisWeek = data.weeks.length - 1;
 
   return (
-    <Box sx={{ display: "grid", gap: 2 }}>
+    <Box sx={{ display: "grid", gridTemplateColumns: "minmax(0, 1fr)", gap: 2 }}>
       <Section title="Scoreboard" note="This week against each campaign's target, and the three weeks before. Counted from what's logged in HQ: ticks on This week, calls and emails logged with a campaign, and content linked to its campaign.">
         <Box sx={{ overflowX: "auto" }}>
           <Box component="table" sx={{ width: "100%", borderCollapse: "collapse", minWidth: 640, "& td, & th": { borderBottom: `1px solid ${IOS.hairline}`, py: 0.9, px: 1, fontSize: 14, textAlign: "right", ...num }, "& th": { fontSize: 12, color: IOS.secondary, fontWeight: 700 }, "& td:first-of-type, & th:first-of-type": { textAlign: "left" } }}>
@@ -209,7 +209,7 @@ export default function HqPlaybook({ reloadKey, audiences = null }) {
         .map(([ch, label, list]) => (
           <Box key={ch}>
             <Typography sx={{ fontSize: 12, fontWeight: 700, letterSpacing: "0.06em", color: IOS.secondary, textTransform: "uppercase", mb: 0.75 }}>{label}</Typography>
-            <Box sx={{ display: "grid", gap: 1 }}>
+            <Box sx={{ display: "grid", gridTemplateColumns: "minmax(0, 1fr)", gap: 1 }}>
               {list.map((p) => (
                 <PlayCard
                   key={p._id}

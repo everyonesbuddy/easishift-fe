@@ -196,7 +196,7 @@ export default function HqTeam() {
   const current = list.find((w) => w.tenantId === tenantId);
 
   return (
-    <Box sx={{ display: "grid", gap: 2 }}>
+    <Box sx={{ display: "grid", gridTemplateColumns: "minmax(0, 1fr)", gap: 2 }}>
       <Section
         title="Workspaces"
         note="Paying first, then most recently used. Pick one to see everyone in it."

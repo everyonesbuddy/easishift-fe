@@ -118,7 +118,7 @@ export default function HqAudience({ audiences, reloadKey, onChanged }) {
       </Typography>
 
       {current && (
-        <Box sx={{ display: "grid", gap: 2 }}>
+        <Box sx={{ display: "grid", gridTemplateColumns: "minmax(0, 1fr)", gap: 2 }}>
           <Typography sx={{ color: IOS.secondary, fontSize: 14.5 }}>{TABS[current].note}</Typography>
 
           {current === "facebook" && (
@@ -145,7 +145,7 @@ export default function HqAudience({ audiences, reloadKey, onChanged }) {
             <Typography sx={{ fontSize: 12, fontWeight: 700, letterSpacing: "0.06em", color: IOS.secondary, textTransform: "uppercase", mb: 0.75 }}>
               Campaigns
             </Typography>
-            <Box sx={{ display: "grid", gap: 1 }}>
+            <Box sx={{ display: "grid", gridTemplateColumns: "minmax(0, 1fr)", gap: 1 }}>
               {plays
                 .filter((p) => tabForPlay(p) === current)
                 .map((p) => (

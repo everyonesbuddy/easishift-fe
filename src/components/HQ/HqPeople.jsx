@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
-import { Alert, Box, Button, ButtonBase, CircularProgress, MenuItem, TextField, Typography } from "@mui/material";
+import { Alert, Box, Button, ButtonBase, CircularProgress, IconButton, MenuItem, TextField, Typography } from "@mui/material";
+import { FiPhone } from "react-icons/fi";
 import api from "./hqApi";
 import { IOS } from "../../theme/ios";
 import { ClickBadge, Empty, RolePill, Section } from "./HqBits";
@@ -119,21 +120,38 @@ export default function HqPeople({ reloadKey, onChanged }) {
       {data?.contacts.map((c) => (
         <ButtonBase
           key={c._id}
+          component="div"
+          role="button"
           onClick={() => c.facilityId && setOpen(c.facilityId)}
-          sx={{ display: "flex", width: "100%", textAlign: "left", gap: 2, py: 1.1, px: 1, borderBottom: `1px solid ${IOS.hairline}`, alignItems: "center", "&:hover": { bgcolor: IOS.canvas }, flexWrap: { xs: "wrap", md: "nowrap" } }}
+          sx={{ display: "flex", width: "100%", textAlign: "left", gap: { xs: 1, md: 2 }, py: 1.1, px: 1, borderBottom: `1px solid ${IOS.hairline}`, alignItems: "center", "&:hover": { bgcolor: IOS.canvas }, flexWrap: { xs: "wrap", md: "nowrap" } }}
         >
           <Box sx={{ flex: "1 1 260px", minWidth: 0 }}>
             <Box sx={{ display: "flex", gap: 0.75, alignItems: "center" }}>
               <Typography sx={{ fontWeight: 700, fontSize: 14.5 }} noWrap>{c.name || c.email}</Typography>
               <RolePill role={c.role} />
             </Box>
-            <Typography sx={{ fontSize: 12.5, color: IOS.secondary }} noWrap>{c.title || "–"}</Typography>
+            <Typography sx={{ fontSize: 12.5, color: IOS.secondary }} noWrap>
+              {c.title || "–"}
+              {/* Phones: where they work goes on this line instead of its own column */}
+              <Box component="span" sx={{ display: { md: "none" } }}>{c.level === "group" ? " · Group level" : c.facilityName ? ` · ${c.facilityName}` : ""}</Box>
+            </Typography>
           </Box>
-          <Box sx={{ flex: "1 1 220px", minWidth: 0 }}>
+          {c.phone && (
+            <IconButton
+              component="a"
+              href={`tel:${c.phone}`}
+              onClick={(e) => e.stopPropagation()}
+              aria-label={`Call ${c.name || ""} ${c.phone}`}
+              sx={{ display: { md: "none" }, color: "#fff", bgcolor: IOS.blue, width: 40, height: 40, flexShrink: 0, "&:hover": { bgcolor: IOS.blue } }}
+            >
+              <FiPhone size={17} />
+            </IconButton>
+          )}
+          <Box sx={{ flex: "1 1 220px", minWidth: 0, display: { xs: "none", md: "block" } }}>
             <Typography sx={{ fontSize: 13.5 }} noWrap>{c.level === "group" ? <Box component="span" sx={{ color: "#FF2D55", fontWeight: 650 }}>Group level</Box> : c.facilityName || "–"}</Typography>
             <Typography sx={{ fontSize: 12.5, color: IOS.secondary }} noWrap>{c.group || ""}</Typography>
           </Box>
-          <Box sx={{ flex: "1 1 220px", minWidth: 0 }}>
+          <Box sx={{ flex: "1 1 220px", minWidth: 0, display: { xs: "none", md: "block" } }}>
             <Typography sx={{ fontSize: 13 }} noWrap>{c.email || c.phone || "–"}</Typography>
             {c.email && <ClickBadge signal={c.signal} />}
           </Box>

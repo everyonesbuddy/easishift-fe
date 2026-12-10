@@ -12,7 +12,13 @@ const theme = createTheme({
   palette: { primary: { main: "#2563eb" }, background: { default: IOS.canvas } },
   typography: { fontFamily: IOS.font },
   shape: { borderRadius: 10 },
-  components: { MuiButton: { styleOverrides: { root: { textTransform: "none", fontWeight: 600 } } } },
+  components: {
+    MuiButton: { styleOverrides: { root: { textTransform: "none", fontWeight: 600 } } },
+    // Phones: Safari zooms the page in on any field under 16px, so fields are 16px there.
+    MuiInputBase: { styleOverrides: { input: { "@media (max-width:899.95px)": { fontSize: 16 } } } },
+    // Phones: dialogs use nearly the whole screen instead of a 32px margin all round.
+    MuiDialog: { styleOverrides: { paper: { "@media (max-width:599.95px)": { margin: 12, width: "calc(100% - 24px)", maxHeight: "calc(100% - 24px)" } } } },
+  },
 });
 
 function Wordmark() {
@@ -56,7 +62,7 @@ function Login() {
         <Box sx={{ mb: 3, display: "flex", justifyContent: "center" }}>
           <Wordmark />
         </Box>
-        <Box sx={{ bgcolor: "#fff", borderRadius: "18px", p: 3, display: "grid", gap: 2 }}>
+        <Box sx={{ bgcolor: "#fff", borderRadius: "18px", p: 3, display: "grid", gridTemplateColumns: "minmax(0, 1fr)", gap: 2 }}>
           <Typography sx={{ fontWeight: 700, fontSize: 18 }}>Sign in to HQ</Typography>
           <Typography sx={{ color: IOS.secondary, fontSize: 13.5, mt: -1.5 }}>For the WiserShifts team. Workspace logins don't work here.</Typography>
           {error && <Alert severity="error">{error}</Alert>}
@@ -88,7 +94,7 @@ function PasswordDialog({ open, onClose }) {
   return (
     <Dialog open={open} onClose={onClose} maxWidth="xs" fullWidth>
       <DialogTitle>Change HQ password</DialogTitle>
-      <DialogContent sx={{ display: "grid", gap: 2, pt: "8px !important" }}>
+      <DialogContent sx={{ display: "grid", gridTemplateColumns: "minmax(0, 1fr)", gap: 2, pt: "8px !important" }}>
         <TextField size="small" type="password" label="Current password" autoComplete="current-password" value={cur} onChange={(e) => setCur(e.target.value)} />
         <TextField size="small" type="password" label="New password (12+ characters)" autoComplete="new-password" value={next} onChange={(e) => setNext(e.target.value)} />
       </DialogContent>

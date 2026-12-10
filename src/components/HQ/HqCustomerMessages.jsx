@@ -26,7 +26,7 @@ const usd = (n) => `$${(Number(n) || 0).toLocaleString("en-US", { minimumFractio
 function TextingBreakdown({ t }) {
   if (!t?.byKind?.length) return <Typography sx={{ fontSize: 13.5, color: IOS.secondary }}>No texts sent.</Typography>;
   return (
-    <Box sx={{ display: "grid", gap: 0.4 }}>
+    <Box sx={{ display: "grid", gridTemplateColumns: "minmax(0, 1fr)", gap: 0.4 }}>
       {t.byKind.map((k) => (
         <Box key={k.kind} sx={{ display: "flex", gap: 1, fontSize: 13.5 }}>
           <Typography sx={{ fontSize: 13.5, flex: 1 }}>{k.kind}</Typography>
@@ -94,7 +94,7 @@ export default function HqCustomerMessages() {
   };
 
   return (
-    <Box sx={{ display: "grid", gap: 2 }}>
+    <Box sx={{ display: "grid", gridTemplateColumns: "minmax(0, 1fr)", gap: 2 }}>
       {usage && (
         <Section
           title={`Texting this month: about ${usd(usage.cost)}`}
@@ -174,7 +174,7 @@ export default function HqCustomerMessages() {
           </Section>
 
           <Section title="Send for real, now">
-            <Box sx={{ display: "grid", gap: 1.25 }}>
+            <Box sx={{ display: "grid", gridTemplateColumns: "minmax(0, 1fr)", gap: 1.25 }}>
               <Box sx={{ display: "flex", gap: 1.5, alignItems: "center", flexWrap: "wrap" }}>
                 <Button variant="outlined" onClick={optIn} disabled={Boolean(busy) || !w.tenant.texting || !w.managers.some((m) => m.phone && !["opted_in", "opted_out"].includes(m.texts))} sx={{ minWidth: 250 }}>
                   {busy === "optin" ? <CircularProgress size={18} /> : "Ask managers to opt in to texts"}

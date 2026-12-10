@@ -158,7 +158,7 @@ export default function HqConnections({ reloadKey, onChanged }) {
                 <Typography sx={{ fontSize: 12.5, mt: 0.5 }}>
                   Needs:{" "}
                   {c.env.map((e) => (
-                    <Box key={e} component="code" sx={{ fontSize: 12, bgcolor: IOS.fill, px: 0.5, mr: 0.5, borderRadius: "4px" }}>{e}</Box>
+                    <Box key={e} component="code" sx={{ fontSize: 12, bgcolor: IOS.fill, px: 0.5, mr: 0.5, borderRadius: "4px", wordBreak: "break-all" }}>{e}</Box>
                   ))}
                 </Typography>
               )}
@@ -170,7 +170,7 @@ export default function HqConnections({ reloadKey, onChanged }) {
       </Section>
 
       <Section title="Or upload a file" note="Upload an Excel workbook and pick the tab, or a CSV of one tab. You'll see a preview before anything is saved.">
-        <Box sx={{ display: "grid", gap: 1.5 }}>
+        <Box sx={{ display: "grid", gridTemplateColumns: "minmax(0, 1fr)", gap: 1.5 }}>
           <TextField
             select
             size="small"

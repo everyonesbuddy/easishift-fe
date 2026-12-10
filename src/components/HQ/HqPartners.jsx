@@ -113,7 +113,7 @@ function DealBox({ p, patch, saving }) {
   const save = () => patch(type === "flat" ? { dealType: "flat", fee, dealNote: note } : { dealType: "percent", percent, percentMonths: months, dealNote: note }, "deal").then((ok) => ok && toast.success("Deal saved. The change is recorded below."));
 
   return (
-    <Box sx={{ bgcolor: IOS.canvas, borderRadius: IOS.radius.cell, p: 1.5, display: "grid", gap: 1.25 }}>
+    <Box sx={{ bgcolor: IOS.canvas, borderRadius: IOS.radius.cell, p: 1.5, display: "grid", gridTemplateColumns: "minmax(0, 1fr)", gap: 1.25 }}>
       <Box sx={{ display: "flex", justifyContent: "space-between", gap: 1, flexWrap: "wrap", alignItems: "baseline" }}>
         <Typography sx={{ fontSize: 13, fontWeight: 700, color: IOS.secondary }}>Their deal</Typography>
         <Typography sx={{ fontSize: 13.5, fontWeight: 650 }}>{p.deal}</Typography>
@@ -242,7 +242,7 @@ function PartnerDialog({ p, types, statuses, onClose, onSaved, onRemoved }) {
           <FiX />
         </IconButton>
       </DialogTitle>
-      <DialogContent sx={{ display: "grid", gap: 2.5 }}>
+      <DialogContent sx={{ display: "grid", gridTemplateColumns: "minmax(0, 1fr)", gap: 2.5 }}>
         <Box sx={{ display: "grid", gridTemplateColumns: { xs: "1fr", sm: "repeat(2, 1fr)" }, gap: 1.5, pt: 0.5 }}>
           <TextField size="small" select label="Status" value={p.status} onChange={(e) => patch({ status: e.target.value }, "status")}>
             {Object.entries(statuses).map(([k, v]) => (
@@ -255,7 +255,7 @@ function PartnerDialog({ p, types, statuses, onClose, onSaved, onRemoved }) {
         {/* Keyed on the saved deal, so it resets after a save. */}
         <DealBox key={`${p._id}:${p.dealType}:${p.fee}:${p.percent}:${p.percentMonths}:${p.dealNote}`} p={p} patch={patch} saving={saving} />
 
-        <Box sx={{ bgcolor: IOS.canvas, borderRadius: IOS.radius.cell, p: 1.5, display: "grid", gap: 1 }}>
+        <Box sx={{ bgcolor: IOS.canvas, borderRadius: IOS.radius.cell, p: 1.5, display: "grid", gridTemplateColumns: "minmax(0, 1fr)", gap: 1 }}>
           <Typography sx={{ fontSize: 13, fontWeight: 700, color: IOS.secondary }}>Their code</Typography>
           <Box sx={{ display: "flex", gap: 1, flexWrap: "wrap", alignItems: "center" }}>
             <TextField
@@ -485,7 +485,7 @@ export default function HqPartners() {
   if (!data) return <CircularProgress size={22} />;
 
   return (
-    <Box sx={{ display: "grid", gap: 2 }}>
+    <Box sx={{ display: "grid", gridTemplateColumns: "minmax(0, 1fr)", gap: 2 }}>
       <Box sx={{ display: "grid", gridTemplateColumns: { xs: "repeat(2, minmax(0, 1fr))", md: "repeat(4, minmax(0, 1fr))" }, gap: 1 }}>
         <Stat label="Partners" value={counts.partners} detail={`${counts.active} sending clients`} />
         <Stat label="Clients introduced" value={counts.introduced} detail="signed up with a partner's code" />

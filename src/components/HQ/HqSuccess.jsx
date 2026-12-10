@@ -173,7 +173,7 @@ function CustomerDialog({ c, stages, onClose, onSaved, onTagged }) {
           <FiX />
         </IconButton>
       </DialogTitle>
-      <DialogContent sx={{ display: "grid", gap: 2.5 }}>
+      <DialogContent sx={{ display: "grid", gridTemplateColumns: "minmax(0, 1fr)", gap: 2.5 }}>
         <Box sx={{ bgcolor: bg, borderRadius: IOS.radius.cell, p: 1.5 }}>
           <Typography sx={{ fontWeight: 700, color, fontSize: 14 }}>{label}{c.health.reasons.length ? ": what to work on" : ": all good"}</Typography>
           {c.health.reasons.map((r) => (
@@ -325,7 +325,7 @@ export default function HqSuccess() {
   if (!data) return <CircularProgress size={22} />;
 
   return (
-    <Box sx={{ display: "grid", gap: 2 }}>
+    <Box sx={{ display: "grid", gridTemplateColumns: "minmax(0, 1fr)", gap: 2 }}>
       <Box sx={{ display: "grid", gridTemplateColumns: { xs: "repeat(2, minmax(0, 1fr))", md: "repeat(4, minmax(0, 1fr))" }, gap: 1 }}>
         <Stat label="Customers" value={counts.all} detail="we're looking after" />
         <Stat label="Red" value={counts.red} tone={counts.red ? IOS.redText : undefined} detail="call within a business day" />

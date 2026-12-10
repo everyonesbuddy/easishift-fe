@@ -101,7 +101,7 @@ export default function HqSignups({ reloadKey, onChanged }) {
   const shown = showTagged ? data.workspaces : real;
 
   return (
-    <Box sx={{ display: "grid", gap: 2 }}>
+    <Box sx={{ display: "grid", gridTemplateColumns: "minmax(0, 1fr)", gap: 2 }}>
       <Section
         title={`Workspaces (${real.length})`}
         note="Newest first. Active means someone logged in this week or 5+ shifts were made in two weeks. Tag our test accounts, app reviewers and demos so they're left out of customer success, check-ins and the counts."

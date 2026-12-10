@@ -159,7 +159,7 @@ export default function HqEmail({ reloadKey, onChanged }) {
     });
 
   return (
-    <Box sx={{ display: "grid", gap: 2 }}>
+    <Box sx={{ display: "grid", gridTemplateColumns: "minmax(0, 1fr)", gap: 2 }}>
       <Section
         title="Klaviyo"
         note={`Klaviyo is our content email (the weekly email and sequences). Emails from your own inbox are cold outreach and are logged on each facility. ${data.sync?.lastOkAt ? `Synced ${ago(data.sync.lastOkAt)}, every hour.` : "Not synced yet."}`}

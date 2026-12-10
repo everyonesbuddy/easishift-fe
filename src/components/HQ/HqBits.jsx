@@ -80,7 +80,7 @@ export function NotConnected({ what, env }) {
         Add {env.map((e, i) => (
           <Box key={e} component="span">
             {i ? (i === env.length - 1 ? " and " : ", ") : ""}
-            <Box component="code" sx={{ fontSize: 12, bgcolor: IOS.fill, px: 0.5, borderRadius: "4px" }}>{e}</Box>
+            <Box component="code" sx={{ fontSize: 12, bgcolor: IOS.fill, px: 0.5, borderRadius: "4px", wordBreak: "break-all" }}>{e}</Box>
           </Box>
         ))} on the server (see Connections).
       </Typography>

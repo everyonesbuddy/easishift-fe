@@ -64,7 +64,7 @@ export default function HqNumbers({ reloadKey }) {
   const showFrom = Math.max(0, d.weeks.length - 8); // last 8 weeks as columns; the sparkline shows all 12
 
   return (
-    <Box sx={{ display: "grid", gap: 2 }}>
+    <Box sx={{ display: "grid", gridTemplateColumns: "minmax(0, 1fr)", gap: 2 }}>
       <Section title="Where everyone is now" note="From our list to paying. The percentage is how many made it from the step above.">
         {d.stages.map((s, i) => {
           // Only compare like with like (buildings, people, workspaces).

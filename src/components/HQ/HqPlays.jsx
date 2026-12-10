@@ -292,7 +292,7 @@ export default function HqPlays({ reloadKey, onChanged, audiences = null, filter
           ))}
         </Box>
       )}
-      <Box sx={{ display: "grid", gap: 2 }}>
+      <Box sx={{ display: "grid", gridTemplateColumns: "minmax(0, 1fr)", gap: 2 }}>
         <Section title={`${title} (${today.length})`} note={sectionNote || "People to contact and content to ship, across every channel. Most urgent first."}>
           {today.length ? today.map((p) => <TodoRow key={p.key} p={p} {...rowProps} />) : <Empty>{emptyText}</Empty>}
         </Section>

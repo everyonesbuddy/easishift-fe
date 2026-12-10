@@ -343,7 +343,7 @@ export default function HqGovernment({ reloadKey, onChanged }) {
   const feed = data.feed || {};
 
   return (
-    <Box sx={{ display: "grid", gap: 2 }}>
+    <Box sx={{ display: "grid", gridTemplateColumns: "minmax(0, 1fr)", gap: 2 }}>
       {data.deadlines?.length > 0 && (
         <Section title="Deadlines coming up">
           {data.deadlines.map((t) => (

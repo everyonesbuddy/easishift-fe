@@ -92,7 +92,7 @@ export function PlayForm({ play, onSaved, onCancel, onDeleted }) {
         </Typography>
         {p.scripts.map((s, i) => (
           <Box key={i} sx={{ display: "grid", gridTemplateColumns: { xs: "1fr", md: "200px 1fr auto" }, gap: 1, mb: 1, alignItems: "start" }}>
-            <Box sx={{ display: "grid", gap: 1 }}>
+            <Box sx={{ display: "grid", gridTemplateColumns: "minmax(0, 1fr)", gap: 1 }}>
               <TextField {...f} label="Name" placeholder={isOutreach(p) ? "Voicemail" : "Post formula"} value={s.label} onChange={(e) => setScript(i, "label", e.target.value)} />
               {["email", "newsletter"].includes(p.channel) || s.subject ? <TextField {...f} label="Subject" value={s.subject || ""} onChange={(e) => setScript(i, "subject", e.target.value)} /> : null}
             </Box>

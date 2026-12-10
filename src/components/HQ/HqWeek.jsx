@@ -207,7 +207,7 @@ function EmailPreview({ t, scripts, sender, onClose }) {
           {t.reason ? ` · ${t.reason}` : ""}
         </Typography>
       </DialogTitle>
-      <DialogContent sx={{ display: "grid", gap: 1.5, pt: "12px !important" }}>
+      <DialogContent sx={{ display: "grid", gridTemplateColumns: "minmax(0, 1fr)", gap: 1.5, pt: "12px !important" }}>
         {versions.length > 1 && (
           <TextField select size="small" label={STAGE[t.stage] ? `Script (${STAGE[t.stage].label.toLowerCase()})` : "Version"} value={i} onChange={(e) => setI(Number(e.target.value))}>
             {versions.map((x, k) => (
@@ -315,7 +315,7 @@ function CallbackDialog({ t, onClose, onSave }) {
   return (
     <Dialog open onClose={onClose} fullWidth maxWidth="xs">
       <DialogTitle>Call {t.title} back</DialogTitle>
-      <DialogContent sx={{ display: "grid", gap: 1.5, pt: "8px !important" }}>
+      <DialogContent sx={{ display: "grid", gridTemplateColumns: "minmax(0, 1fr)", gap: 1.5, pt: "8px !important" }}>
         <TextField id={`cb-date-${t._id}`} type="date" size="small" label="When" value={date} onChange={(e) => setDate(e.target.value)} InputLabelProps={{ shrink: true }} inputProps={{ min: localToday() }} />
         <TextField id={`cb-notes-${t._id}`} size="small" label="What they said (optional)" placeholder="Ask for Kim after 2 p.m." value={notes} onChange={(e) => setNotes(e.target.value)} />
       </DialogContent>
@@ -346,7 +346,7 @@ function LeftDialog({ t, onClose, onSave }) {
   return (
     <Dialog open onClose={onClose} fullWidth maxWidth="xs">
       <DialogTitle sx={{ pb: 0.5 }}>{isBuilding ? `The scheduler at ${t.title} left` : `${t.title.split(",")[0]} no longer works there`}</DialogTitle>
-      <DialogContent sx={{ display: "grid", gap: 1.5, pt: "8px !important" }}>
+      <DialogContent sx={{ display: "grid", gridTemplateColumns: "minmax(0, 1fr)", gap: 1.5, pt: "8px !important" }}>
         <Typography sx={{ fontSize: 13.5, color: IOS.secondary }}>
           {isBuilding
             ? "The scheduler you had saved is cleared, and the building stays on your list. If they told you who does the schedule now, add them:"
@@ -525,7 +525,7 @@ function TodoRow({ t, channel, busy, onTick, onRemove, onOpenFacility, onOpenIte
   const clickTick = (e) => (isCall && !t.done && !more ? setMenuAt(e.currentTarget) : onTick(t, !t.done));
   const doneText = t.kind === "content" ? "Published" : channel === "email" ? "Sent" : t.outcome === "callback" && t.nextDate ? `Call back ${shortDay(t.nextDate)}` : t.outcomeLabel || "Done";
   return (
-    <Box sx={{ display: "flex", alignItems: "center", gap: 1.25, py: 0.9, px: 1, minWidth: 0, borderRadius: "10px", "&:hover": { bgcolor: IOS.canvas }, "&:hover .rm": { opacity: 1 } }}>
+    <Box sx={{ display: "flex", alignItems: "center", columnGap: 1.25, rowGap: 0.75, flexWrap: { xs: "wrap", sm: "nowrap" }, py: 0.9, px: 1, minWidth: 0, borderRadius: "10px", "&:hover": { bgcolor: IOS.canvas }, "&:hover .rm": { opacity: 1 } }}>
       <Tick done={t.done} busy={busy} onClick={clickTick} label={t.done ? "Untick" : isCall ? "What happened?" : "Tick"} />
       {menuAt && (
         <Menu anchorEl={menuAt} open onClose={() => setMenuAt(null)}>
@@ -569,7 +569,7 @@ function TodoRow({ t, channel, busy, onTick, onRemove, onOpenFacility, onOpenIte
           }}
         />
       )}
-      <Box sx={{ flex: 1, minWidth: 0 }}>
+      <Box sx={{ flex: "1 1 0", minWidth: 0 }}>
         <Box sx={{ display: "flex", alignItems: "baseline", gap: 0.75, flexWrap: "wrap" }}>
           {t.facilityId ? (
             <ButtonBase onClick={() => onOpenFacility(t.facilityId)} sx={{ fontSize: 14.5, fontWeight: 600, textAlign: "left", color: t.done ? IOS.secondary : IOS.ink, textDecoration: t.done ? "line-through" : "none", "&:hover": { color: IOS.blue } }}>
@@ -625,7 +625,7 @@ function TodoRow({ t, channel, busy, onTick, onRemove, onOpenFacility, onOpenIte
           </Typography>
         )}
         {t.detail && (
-          <Typography sx={{ fontSize: 12.5, color: IOS.secondary, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
+          <Typography sx={{ fontSize: 12.5, color: IOS.secondary, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: { xs: "normal", sm: "nowrap" } }}>
             {STAGE[t.stage] && <Box component="span" sx={{ color: STAGE[t.stage].color, fontWeight: 700 }}>{STAGE[t.stage].label} · </Box>}
             {t.known?.status && !t.done && <Box component="span" sx={{ color: t.known.firstContact ? IOS.secondary : IOS.ink, fontWeight: 600 }}>{t.known.status} · </Box>}
             {t.detail}
@@ -634,40 +634,46 @@ function TodoRow({ t, channel, busy, onTick, onRemove, onOpenFacility, onOpenIte
         {t.reason && t.reason.includes(":") && !t.done && <Typography sx={{ fontSize: 12.5, color: IOS.blue }}>They said: {t.reason.split(": ").slice(1).join(": ")}</Typography>}
         {channel === "email" && t.outcome === "replied" && <Typography sx={{ fontSize: 12.5, color: IOS.greenText }}>Answer from your inbox today. Their follow-ups are stopped.</Typography>}
       </Box>
-      {t.needsPhone && !t.phone && !t.done && <FindNumber t={t} onSaved={onReload} onOpenFacility={onOpenFacility} />}
-      {t.phone && !t.done && (
-        <Button size="small" href={`tel:${t.phone}`} startIcon={<FiPhone size={13} />} sx={{ borderRadius: IOS.radius.round, whiteSpace: "nowrap", flexShrink: 0, display: { xs: "none", sm: "inline-flex" } }}>
-          {t.phone}
-        </Button>
-      )}
-      {t.phone && !t.done && (
-        <IconButton size="small" href={`tel:${t.phone}`} aria-label={`Call ${t.phone}`} sx={{ display: { xs: "inline-flex", sm: "none" }, color: IOS.blue }}>
-          <FiPhone size={15} />
-        </IconButton>
-      )}
-      {t.url && (
-        <IconButton size="small" href={/^https?:\/\//i.test(t.url) ? t.url : `https://${t.url}`} target="_blank" rel="noreferrer" aria-label={t.kind === "content" ? "Open it" : "Open on Facebook"} title={t.kind === "content" ? "Open it" : "Open on Facebook"} sx={{ color: IOS.blue }}>
-          <FiExternalLink size={15} />
-        </IconButton>
-      )}
-      {(t.email || isCall) && !t.done && scripts.some((x) => x.body) && (
-        <Button size="small" startIcon={t.email ? <FiEye size={13} /> : <FiFileText size={13} />} onClick={() => setPreview(true)} sx={{ borderRadius: IOS.radius.round, whiteSpace: "nowrap", flexShrink: 0 }}>
-          {t.email ? "See the email" : "See the script"}
-        </Button>
-      )}
-      {preview && <EmailPreview t={t} scripts={scripts} sender={sender} onClose={() => setPreview(false)} />}
-      {t.email && !t.done && (
-        <Button size="small" href={mailto(t, rowScript, sender)} startIcon={<FiMail size={13} />} title={rowScript ? `Opens your email with "${rowScript.label}" filled in` : t.email} sx={{ borderRadius: IOS.radius.round, whiteSpace: "nowrap", flexShrink: 0 }}>
-          {rowScript ? "Open in email" : "Email"}
-        </Button>
-      )}
-      {!more && onRemove && (
-        <Tooltip title="Take it off this week's list">
-          <IconButton className="rm" size="small" onClick={() => onRemove(t)} sx={{ opacity: { xs: 1, md: 0 }, color: IOS.tertiary }}>
-            <FiX size={15} />
+      {/* Phones: the buttons go on their own line under the name. */}
+      <Box sx={{ display: "flex", alignItems: "center", gap: 0.75, flexWrap: "nowrap", flexShrink: 0, width: { xs: "100%", sm: "auto" }, pl: { xs: "38px", sm: 0 }, "&:empty": { display: "none" }, "& .rm": { ml: { xs: "auto", sm: 0 } } }}>
+        {t.needsPhone && !t.phone && !t.done && <FindNumber t={t} onSaved={onReload} onOpenFacility={onOpenFacility} />}
+        {t.phone && !t.done && (
+          <Button
+            size="small"
+            href={`tel:${t.phone}`}
+            variant={isCall ? "contained" : "text"}
+            disableElevation
+            startIcon={<FiPhone size={13} />}
+            aria-label={`Call ${t.phone}`}
+            sx={{ borderRadius: IOS.radius.round, whiteSpace: "nowrap", flexShrink: 0, ...(isCall ? { "@media (min-width:600px)": { bgcolor: "transparent", color: IOS.blue, boxShadow: "none", "&:hover": { bgcolor: IOS.fill } } } : {}) }}
+          >
+            {t.phone}
+          </Button>
+        )}
+        {t.url && (
+          <IconButton size="small" href={/^https?:\/\//i.test(t.url) ? t.url : `https://${t.url}`} target="_blank" rel="noreferrer" aria-label={t.kind === "content" ? "Open it" : "Open on Facebook"} title={t.kind === "content" ? "Open it" : "Open on Facebook"} sx={{ color: IOS.blue }}>
+            <FiExternalLink size={15} />
           </IconButton>
-        </Tooltip>
-      )}
+        )}
+        {(t.email || isCall) && !t.done && scripts.some((x) => x.body) && (
+          <Button size="small" startIcon={t.email ? <FiEye size={13} /> : <FiFileText size={13} />} onClick={() => setPreview(true)} sx={{ borderRadius: IOS.radius.round, whiteSpace: "nowrap", flexShrink: 0 }}>
+            {t.email ? "See the email" : "See the script"}
+          </Button>
+        )}
+        {preview && <EmailPreview t={t} scripts={scripts} sender={sender} onClose={() => setPreview(false)} />}
+        {t.email && !t.done && (
+          <Button size="small" href={mailto(t, rowScript, sender)} startIcon={<FiMail size={13} />} title={rowScript ? `Opens your email with "${rowScript.label}" filled in` : t.email} sx={{ borderRadius: IOS.radius.round, whiteSpace: "nowrap", flexShrink: 0 }}>
+            {rowScript ? "Open in email" : "Email"}
+          </Button>
+        )}
+        {!more && onRemove && (
+          <Tooltip title="Take it off this week's list">
+            <IconButton className="rm" size="small" onClick={() => onRemove(t)} sx={{ opacity: { xs: 1, md: 0 }, color: IOS.tertiary }}>
+              <FiX size={15} />
+            </IconButton>
+          </Tooltip>
+        )}
+      </Box>
     </Box>
   );
 }
@@ -908,7 +914,7 @@ const STEP_COLOR = { called: IOS.blue, department_head: IOS.greenText, trial: IO
 /** One of a group's plays: a number, a name, a line on what to do, then the work. */
 function GrowPlay({ n, title, note, done, children }) {
   return (
-    <Box sx={{ display: "grid", gridTemplateColumns: "26px 1fr", gap: 1, py: 1.25, borderTop: `1px solid ${IOS.hairline}` }}>
+    <Box sx={{ display: "grid", gridTemplateColumns: "26px minmax(0, 1fr)", gap: 1, py: 1.25, borderTop: `1px solid ${IOS.hairline}` }}>
       <Box sx={{ width: 22, height: 22, borderRadius: "50%", display: "grid", placeItems: "center", fontSize: 12, fontWeight: 800, bgcolor: done ? "rgba(52,199,89,0.15)" : IOS.fill, color: done ? IOS.greenText : IOS.ink }}>{done ? <FiCheck size={12} /> : n}</Box>
       <Box sx={{ minWidth: 0 }}>
         <Typography sx={{ fontSize: 14.5, fontWeight: 700 }}>{title}</Typography>
@@ -975,7 +981,7 @@ function GrowGroup({ g, onOpenFacility, onScript }) {
         title="Call each facility, leading with the one that's in"
         note={g.reach?.length ? `Ask for the department head who builds the schedule, and mention ${lead}. Log each call on the facility.` : "Once their facilities are in HQ, each one shows up here to call."}
       >
-        <Box sx={{ display: "grid", gap: 0.5 }}>
+        <Box sx={{ display: "grid", gridTemplateColumns: "minmax(0, 1fr)", gap: 0.5 }}>
           {(g.reach || []).map((r) => {
             const who = r.contact ? [r.contact.name, r.contact.title].filter(Boolean).join(", ") : "Front desk: ask for the DON or whoever builds the schedule";
             const t = { stage: "next", kind: "contact", title: r.contact?.name || `the front desk at ${r.name}`, detail: `${r.name} · ${g.name}`, phone: r.phone, firstName: r.contact?.firstName || "", email: "" };
@@ -1266,7 +1272,7 @@ export default function HqWeek({ reloadKey, onChanged, audiences = null }) {
   );
   if (view === "history") {
     return (
-      <Box sx={{ display: "grid", gap: 2 }}>
+      <Box sx={{ display: "grid", gridTemplateColumns: "minmax(0, 1fr)", gap: 2 }}>
         <Box sx={{ display: "flex", justifyContent: "flex-end" }}>{toggle}</Box>
         <HqHistory />
       </Box>
@@ -1274,7 +1280,7 @@ export default function HqWeek({ reloadKey, onChanged, audiences = null }) {
   }
 
   return (
-    <Box sx={{ display: "grid", gap: 2 }}>
+    <Box sx={{ display: "grid", gridTemplateColumns: "minmax(0, 1fr)", gap: 2 }}>
       {/* Customer success: money owed, red customers and check-ins due */}
       {!audiences && (success.length > 0 || payments.length > 0) && (
         <Box sx={{ bgcolor: IOS.surface, border: `1px solid ${IOS.hairline}`, borderRadius: IOS.radius.card, p: { xs: 2, md: 2.5 } }}>
@@ -1352,7 +1358,7 @@ export default function HqWeek({ reloadKey, onChanged, audiences = null }) {
             </Tooltip>
           </Box>
         </Box>
-        <Box sx={{ display: "grid", gridTemplateColumns: { xs: "1fr 1fr", md: `repeat(${Math.max(1, Math.min(plays.length, 6))}, 1fr)` }, gap: 1, mt: 2 }}>
+        <Box sx={{ display: "grid", gridTemplateColumns: { xs: "repeat(2, minmax(0, 1fr))", md: `repeat(${Math.max(1, Math.min(plays.length, 6))}, minmax(0, 1fr))` }, gap: 1, mt: 2 }}>
           {plays.map((p) => (
             <ButtonBase key={p._id} onClick={() => document.getElementById(`week-${p._id}`)?.scrollIntoView({ behavior: "smooth", block: "start" })} sx={{ display: "block", minWidth: 0, textAlign: "left", p: 1, borderRadius: "10px", bgcolor: IOS.canvas }}>
               <Typography sx={{ fontSize: 12, fontWeight: 600, color: IOS.secondary, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{p.title}</Typography>
@@ -1375,7 +1381,7 @@ export default function HqWeek({ reloadKey, onChanged, audiences = null }) {
         .map(([g, list]) => (
           <Box key={g.key}>
             <Typography sx={{ fontSize: 12, fontWeight: 700, letterSpacing: "0.06em", color: IOS.secondary, textTransform: "uppercase", mb: 0.75 }}>{g.label}</Typography>
-            <Box sx={{ display: "grid", gap: 1 }}>
+            <Box sx={{ display: "grid", gridTemplateColumns: "minmax(0, 1fr)", gap: 1 }}>
               {list.map((p) => (
                 <Box key={p._id} id={`week-${p._id}`} sx={{ scrollMarginTop: 80 }}>
                   <PlayWeek p={p} {...rowProps} />

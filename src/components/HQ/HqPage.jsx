@@ -40,7 +40,24 @@ function HomePage({ reloadKey, onChanged, overview: o }) {
   const [tab, setTab] = useState("week");
   return (
     <Box>
-      <Box sx={{ display: "grid", gridTemplateColumns: { xs: "repeat(2, minmax(0, 1fr))", sm: "repeat(3, minmax(0, 1fr))", lg: "repeat(5, minmax(0, 1fr))" }, gap: 1, mb: 2.5 }}>
+      {/* Phones: one swipeable row instead of a tall block, so the checklist starts on the first screen */}
+      <Box
+        sx={{
+          display: "grid",
+          gridTemplateColumns: { sm: "repeat(3, minmax(0, 1fr))", lg: "repeat(5, minmax(0, 1fr))" },
+          gridAutoFlow: { xs: "column", sm: "row" },
+          gridAutoColumns: { xs: "minmax(150px, 44%)", sm: "auto" },
+          overflowX: { xs: "auto", sm: "visible" },
+          scrollSnapType: { xs: "x mandatory", sm: "none" },
+          "& > *": { scrollSnapAlign: "start" },
+          mx: { xs: -1.5, sm: 0 },
+          px: { xs: 1.5, sm: 0 },
+          scrollbarWidth: "none",
+          "&::-webkit-scrollbar": { display: "none" },
+          gap: 1,
+          mb: 2.5,
+        }}
+      >
         <Stat label="People to get back to" value={o ? n(o.plays.today) : "…"} detail={o ? `${n(o.plays.total)} open in all` : ""} tone={o?.plays.today ? IOS.blue : undefined} onClick={() => setTab("now")} />
         <Stat label="Signups" value={o ? n(o.signups.total) : "…"} detail={o ? `${o.signups.last7} this week · ${o.signups.active} active` : ""} onClick={() => navigate("/hq/signups")} />
         <Stat label="Paying" value={o ? n(o.signups.paid) : "…"} detail={o ? `${o.signups.trialing} on trial` : ""} onClick={() => navigate("/hq/numbers")} />
@@ -249,9 +266,10 @@ export default function HqPage() {
         </Box>
       </Box>
 
-      <Box sx={{ flex: 1, minWidth: 0, px: { xs: 2, md: 3.5 }, pt: 3, pb: 8, maxWidth: 1400 }}>
-        {/* Menu (phone) */}
-        <TextField data-hq-chrome select size="small" fullWidth value={current.id} onChange={(e) => navigate(`/hq/${e.target.value}`)} sx={{ display: { md: "none" }, mb: 2, bgcolor: IOS.surface }}>
+      <Box sx={{ flex: 1, minWidth: 0, px: { xs: 1.5, sm: 2, md: 3.5 }, pt: { xs: 0, md: 3 }, pb: 8, maxWidth: 1400 }}>
+        {/* Menu (phone): stays under the top bar while you scroll */}
+        <Box data-hq-chrome sx={{ display: { md: "none" }, position: "sticky", top: 56, zIndex: 5, bgcolor: IOS.canvas, py: 1.25, mb: 0.5 }}>
+        <TextField select size="small" fullWidth value={current.id} onChange={(e) => navigate(`/hq/${e.target.value}`)} sx={{ bgcolor: IOS.surface }}>
           {GROUPS.flatMap((g) => [
             <MenuItem key={`h-${g.label || "top"}`} disabled sx={{ fontSize: 12, fontWeight: 700, opacity: "1 !important", color: g.ink || IOS.tertiary }}>
               {(g.label || "Home").toUpperCase()}
@@ -272,15 +290,17 @@ export default function HqPage() {
             )),
           ])}
         </TextField>
+        </Box>
 
         {currentGroup?.label && (
-          <Typography sx={{ fontSize: 12, fontWeight: 750, letterSpacing: "0.06em", textTransform: "uppercase", color: currentGroup.ink || IOS.tertiary }}>
+          <Typography sx={{ display: { xs: "none", md: "block" }, fontSize: 12, fontWeight: 750, letterSpacing: "0.06em", textTransform: "uppercase", color: currentGroup.ink || IOS.tertiary }}>
             {currentGroup.label}
             {currentGroup.note ? ` · ${currentGroup.note}` : ""}
           </Typography>
         )}
-        <Typography sx={{ fontSize: 28, fontWeight: 700, letterSpacing: "-0.025em" }}>{current.title}</Typography>
-        <Typography sx={{ color: IOS.secondary, fontSize: 14.5, mb: 2.5 }}>{current.sub}</Typography>
+        <Typography sx={{ fontSize: { xs: 22, md: 28 }, fontWeight: 700, letterSpacing: "-0.025em", lineHeight: 1.2 }}>{current.title}</Typography>
+        {/* Phones: the description is cut to two lines (the page itself says the rest) */}
+        <Typography sx={{ color: IOS.secondary, fontSize: { xs: 13, md: 14.5 }, mb: { xs: 1.75, md: 2.5 }, display: { xs: "-webkit-box", md: "block" }, WebkitLineClamp: { xs: 2, md: "none" }, WebkitBoxOrient: "vertical", overflow: { xs: "hidden", md: "visible" } }}>{current.sub}</Typography>
         {error && <Alert severity="error" sx={{ mb: 2 }}>{error}</Alert>}
 
         <current.Comp reloadKey={reloadKey} onChanged={reload} overview={overview} />

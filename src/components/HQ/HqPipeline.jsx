@@ -68,7 +68,7 @@ export default function HqPipeline({ reloadKey, onChanged }) {
   const loose = data.columns.reduce((a, c) => a + c.cards.filter((x) => x.noNext).length, 0);
 
   return (
-    <Box sx={{ display: "grid", gap: 2 }}>
+    <Box sx={{ display: "grid", gridTemplateColumns: "minmax(0, 1fr)", gap: 2 }}>
       <Typography sx={{ fontSize: 13.5, color: IOS.secondary, ...num }}>
         {n(total)} building{total === 1 ? "" : "s"} in play
         {late ? ` · ${n(late)} with a late next step` : ""}
@@ -88,7 +88,7 @@ export default function HqPipeline({ reloadKey, onChanged }) {
                 <Typography sx={{ fontSize: 13, color: IOS.secondary, ...num }}>{col.count}</Typography>
               </Box>
               <Typography sx={{ fontSize: 11.5, color: IOS.tertiary, mb: 1 }}>{col.note}</Typography>
-              <Box sx={{ display: "grid", gap: 0.75 }}>
+              <Box sx={{ display: "grid", gridTemplateColumns: "minmax(0, 1fr)", gap: 0.75 }}>
                 {col.cards.map((c) => (
                   <Card key={c._id} c={c} onOpen={setOpen} />
                 ))}

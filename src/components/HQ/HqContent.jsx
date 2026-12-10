@@ -40,7 +40,7 @@ export default function HqContent({ reloadKey }) {
   const li = posts.reduce((s, p) => ({ impressions: s.impressions + p.impressions, reactions: s.reactions + p.reactions + p.comments + p.reposts }), { impressions: 0, reactions: 0 });
 
   return (
-    <Box sx={{ display: "grid", gap: 2 }}>
+    <Box sx={{ display: "grid", gridTemplateColumns: "minmax(0, 1fr)", gap: 2 }}>
       <Box sx={{ display: "flex", justifyContent: "flex-end" }}>
         <Button size="small" startIcon={<FiRefreshCw />} onClick={() => setRefresh((r) => r + 1)} sx={{ textTransform: "none" }}>
           Refresh from the sources

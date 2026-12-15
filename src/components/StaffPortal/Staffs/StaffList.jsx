@@ -24,6 +24,8 @@ import {
   Avatar,
   Alert,
   Tooltip,
+  Checkbox,
+  FormControlLabel,
 } from "@mui/material";
 import api from "../../../config/api";
 import { toast } from "react-toastify";
@@ -42,6 +44,7 @@ import {
   FiLock,
   FiRotateCcw,
   FiTrash2,
+  FiKey,
 } from "react-icons/fi";
 import { useAuth } from "../../../context/AuthContext";
 import StaffCreateAndEditForm from "./StaffCreateAndEditForm";
@@ -61,6 +64,12 @@ import {
   getCertificationTagDisplayName,
   getRoleOptionsFromFacilityPreferences,
 } from "../../../constants/industryRoles";
+
+const LOGIN_ROLES = [
+  { value: "scheduler", label: "Scheduler", info: "Builds and publishes schedules, manages staff. Uses a scheduler seat." },
+  { value: "administrator", label: "Admin", info: "Everything the owner can do except delete the facility or transfer ownership. Uses a scheduler seat." },
+  { value: "viewer", label: "Viewer", info: "Can look, can't change anything. Free." },
+];
 
 // Steps differ by permission since only managers see add/import actions.
 const getStaffListTourSteps = ({ canManageStaff }) => {
@@ -120,6 +129,13 @@ export default function StaffList() {
   const [deleteId, setDeleteId] = useState(null);
   const [archiveTarget, setArchiveTarget] = useState(null);
   const [busyId, setBusyId] = useState(null);
+  // "Give login access": turn a staff member into a scheduler, admin or viewer (owner only).
+  const canManageRoles = can("roles.manage");
+  const [loginEmails, setLoginEmails] = useState(new Set());
+  const [loginTarget, setLoginTarget] = useState(null);
+  const [loginRole, setLoginRole] = useState("scheduler");
+  const [keepOnSchedule, setKeepOnSchedule] = useState(true);
+  const [loginSaving, setLoginSaving] = useState(false);
 
   // filters/search
   const [searchTerm, setSearchTerm] = useState("");
@@ -139,6 +155,49 @@ export default function StaffList() {
       setStaff(res.data || []);
     } catch (err) {
       console.error("Failed to fetch staff", err);
+    }
+  };
+
+  const fetchLoginEmails = async () => {
+    if (!canManageRoles) return;
+    try {
+      const res = await api.get("/members");
+      setLoginEmails(new Set((res.data || []).map((m) => String(m.email || "").toLowerCase()).filter(Boolean)));
+    } catch {
+      // The button just shows for everyone with an email; the server still checks.
+    }
+  };
+
+  useEffect(() => {
+    fetchLoginEmails();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [canManageRoles]);
+
+  const openGiveLogin = (u) => {
+    setLoginRole("scheduler");
+    setKeepOnSchedule(true);
+    setLoginTarget(u);
+  };
+
+  const handleGiveLogin = async () => {
+    const target = loginTarget;
+    if (!target) return;
+    setLoginSaving(true);
+    try {
+      const res = await api.post("/members/invite", { staffId: target._id, role: loginRole, keepOnSchedule });
+      const name = LOGIN_ROLES.find((r) => r.value === loginRole)?.label.toLowerCase() || loginRole;
+      toast.success(
+        res.data?.inviteSent
+          ? `${target.name} is now a ${name}. We emailed ${target.email} a link to set a password.`
+          : `${target.name} is now a ${name}, but the email didn't send. Resend it from Members.`,
+        { position: "top-right", autoClose: 5000 },
+      );
+      setLoginTarget(null);
+      await Promise.all([fetchStaff(), fetchLoginEmails()]);
+    } catch (err) {
+      toastError(err, "Couldn't give them a login");
+    } finally {
+      setLoginSaving(false);
     }
   };
 
@@ -455,6 +514,32 @@ export default function StaffList() {
             >
               Copy link
             </Button>
+            {canManageRoles && (
+              loginEmails.has(String(u.email || "").toLowerCase()) ? (
+                <Tooltip title="They can sign in. Change their role under Members.">
+                  <span>
+                    <Button size="small" variant="outlined" startIcon={<FiKey />} disabled sx={compactActionButtonSx}>
+                      Has login
+                    </Button>
+                  </span>
+                </Tooltip>
+              ) : (
+                <Tooltip title={u.email ? "Make them a scheduler, admin or viewer" : "Add an email first. That's where the set-password email goes."}>
+                  <span>
+                    <Button
+                      size="small"
+                      variant="outlined"
+                      startIcon={<FiKey />}
+                      disabled={busy || !u.email}
+                      onClick={() => openGiveLogin(u)}
+                      sx={compactActionButtonSx}
+                    >
+                      Give login
+                    </Button>
+                  </span>
+                </Tooltip>
+              )
+            )}
             {facilityPreferences?.staffLinkPinRequired && u.linkPinSet && (
               <Button
                 size="small"
@@ -981,6 +1066,45 @@ export default function StaffList() {
             onSuccess={() => handleModalClose(true)}
           />
         </DialogContent>
+      </Dialog>
+
+      <Dialog open={Boolean(loginTarget)} onClose={() => !loginSaving && setLoginTarget(null)} fullWidth maxWidth="xs">
+        <DialogTitle sx={{ fontWeight: 800 }}>Give {loginTarget?.name} a login</DialogTitle>
+        <DialogContent>
+          <Stack spacing={2} sx={{ pt: 1 }}>
+            <FormControl fullWidth size="small">
+              <InputLabel id="give-login-role">Role</InputLabel>
+              <Select labelId="give-login-role" label="Role" value={loginRole} onChange={(e) => setLoginRole(e.target.value)}>
+                {LOGIN_ROLES.map((r) => (
+                  <MenuItem key={r.value} value={r.value}>
+                    {r.label}
+                  </MenuItem>
+                ))}
+              </Select>
+            </FormControl>
+            <Typography variant="body2" color="text.secondary">
+              {LOGIN_ROLES.find((r) => r.value === loginRole)?.info}
+            </Typography>
+            <FormControlLabel
+              control={<Checkbox checked={keepOnSchedule} onChange={(e) => setKeepOnSchedule(e.target.checked)} />}
+              label="Keep them on the schedule too"
+            />
+            {!keepOnSchedule && (
+              <Alert severity="info">They come off upcoming shifts and are archived as staff. Past shifts and timesheets are kept.</Alert>
+            )}
+            <Typography variant="body2">
+              We'll email <strong>{loginTarget?.email}</strong> a link to set their password.
+            </Typography>
+          </Stack>
+        </DialogContent>
+        <DialogActions>
+          <Button onClick={() => setLoginTarget(null)} disabled={loginSaving}>
+            Cancel
+          </Button>
+          <Button variant="contained" onClick={handleGiveLogin} disabled={loginSaving}>
+            {loginSaving ? "Sending…" : "Give login"}
+          </Button>
+        </DialogActions>
       </Dialog>
 
       <ConfirmDialog

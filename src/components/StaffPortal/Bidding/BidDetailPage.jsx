@@ -155,8 +155,10 @@ export default function BidDetailPage() {
                   window.confirm(
                     bid.kind === "vacation"
                       ? "Publish results? Everyone gets their result, and each vacation pick becomes approved time off."
-                      : "Publish results? Everyone gets a text or email with their result.",
-                  ) && run("publish", null, "Results published")
+                      : bid.rosterStart
+                        ? `Publish results? Everyone gets their result, and each person goes on the roster on their watch's days from ${bid.rosterStart} to ${bid.rosterEnd}.`
+                        : "Publish results? Everyone gets a text or email with their result.",
+                  ) && run("publish", null, bid.rosterStart ? "Results published and roster built" : "Results published")
                 }
               >
                 Publish results
@@ -165,6 +167,14 @@ export default function BidDetailPage() {
           </Stack>
         )}
       </Stack>
+
+      {bid.roster?.builtAt && (
+        <Alert severity="success" sx={{ mb: 2, borderRadius: IOS.radius.cell }}>
+          Roster built: {bid.roster.created} shift{bid.roster.created === 1 ? "" : "s"} from {bid.rosterStart} to {bid.rosterEnd}
+          {bid.roster.skipped ? `. ${bid.roster.skipped} skipped because the person was already working then.` : "."}{" "}
+          <RouterLink to="/schedule">Open the roster</RouterLink>
+        </Alert>
+      )}
 
       <Box sx={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(180px, 1fr))", gap: 1.5, mb: 2.5 }}>
         <Stat label="People in this bid" value={bid.stats.people} />
@@ -252,7 +262,7 @@ export default function BidDetailPage() {
                 <Box sx={{ flex: 1, minWidth: 0 }}>
                   <Typography sx={{ fontSize: 14, fontWeight: 600 }}>{s.name}</Typography>
                   <Typography sx={{ fontSize: 12, color: IOS.secondary }}>
-                    {bid.kind === "vacation" ? `${s.startDate} to ${s.endDate}` : s.detail}
+                    {bid.kind === "vacation" ? `${s.startDate} to ${s.endDate}` : [s.detail, (s.daysOfWeek || []).length ? (s.daysOfWeek || []).map((d) => ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"].at(d)).join(", ") : ""].filter(Boolean).join(" · ")}
                   </Typography>
                 </Box>
                 <Typography sx={{ fontSize: 13, fontWeight: 700, color: s.remaining === 0 ? "#C30010" : s.remaining === 1 ? "#9A3B00" : "#1F6F35" }}>

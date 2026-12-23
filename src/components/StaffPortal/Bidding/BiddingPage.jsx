@@ -30,12 +30,23 @@ import { RULE_LABELS, STATUS_STYLE, card } from "./bidStyles";
 const blankSlot = (kind) =>
   kind === "vacation"
     ? { name: "", detail: "", capacity: 2, startDate: "", endDate: "" }
-    : { name: "", detail: "", capacity: 1 };
+    : { name: "", detail: "", capacity: 1, shiftType: "", shiftTag: "", daysOfWeek: [1, 2, 3, 4], role: "" };
+
+const DAY_LETTERS = ["S", "M", "T", "W", "T", "F", "S"];
+const DAY_NAMES = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
 
 const errorText = (err, fallback) => err?.response?.data?.message || fallback;
 
 /** Create (or edit a draft) bid. */
 export function BidFormDialog({ open, onClose, onSaved, bid = null, initialKind = "shift" }) {
+  const { facilityPreferences } = useAuth();
+  // Watches / shifts from Facility Preferences: "day|watch_1" -> label.
+  const watches = (facilityPreferences?.shiftTypeDefinitions || []).flatMap((def) =>
+    (def.timeSlots || []).map((t) => ({ value: `${def.key}|${t.tag}`, label: t.label || def.label })),
+  );
+  const roleOptions = facilityPreferences?.roleFamilies || [];
+  const [rosterStart, setRosterStart] = useState(bid?.rosterStart || "");
+  const [rosterEnd, setRosterEnd] = useState(bid?.rosterEnd || "");
   const [kind, setKind] = useState(bid?.kind || initialKind);
   const [name, setName] = useState(bid?.name || "");
   const [description, setDescription] = useState(bid?.description || "");
@@ -80,6 +91,7 @@ export function BidFormDialog({ open, onClose, onSaved, bid = null, initialKind 
         turnMinutes: Math.round(Number(turnHours) * 60),
         picksPerPerson: kind === "vacation" ? Number(picksPerPerson) : 1,
         closesAt: closesAt ? new Date(closesAt).toISOString() : null,
+        ...(kind === "shift" ? { rosterStart: rosterStart || null, rosterEnd: rosterEnd || null } : {}),
         staffIds,
       };
       const res = bid ? await api.patch(`/bids/${bid._id}`, body) : await api.post("/bids", body);
@@ -134,7 +146,8 @@ export function BidFormDialog({ open, onClose, onSaved, bid = null, initialKind 
             </Typography>
             <Stack spacing={1.5}>
               {slots.map((s, i) => (
-                <Stack key={i} direction={{ xs: "column", sm: "row" }} spacing={1} alignItems={{ sm: "center" }}>
+                <Stack key={i} spacing={1}>
+                <Stack direction={{ xs: "column", sm: "row" }} spacing={1} alignItems={{ sm: "center" }}>
                   <TextField
                     size="small"
                     label="Name"
@@ -149,7 +162,28 @@ export function BidFormDialog({ open, onClose, onSaved, bid = null, initialKind 
                       <TextField size="small" type="date" label="Last day off" InputLabelProps={{ shrink: true }} value={s.endDate || ""} onChange={(e) => setSlot(i, { endDate: e.target.value })} />
                     </>
                   ) : (
-                    <TextField size="small" label="Hours / details" placeholder="6:00 AM – 4:00 PM, 4x10" value={s.detail || ""} onChange={(e) => setSlot(i, { detail: e.target.value })} sx={{ flex: 2 }} />
+                    <>
+                      <TextField
+                        size="small"
+                        select
+                        label="Watch"
+                        value={s.shiftType ? `${s.shiftType}|${s.shiftTag}` : ""}
+                        onChange={(e) => {
+                          const [shiftType, shiftTag] = e.target.value ? e.target.value.split("|") : ["", ""];
+                          const w = watches.find((x) => x.value === e.target.value);
+                          setSlot(i, { shiftType, shiftTag, detail: s.detail || w?.label || "" });
+                        }}
+                        sx={{ minWidth: 170 }}
+                      >
+                        <MenuItem value="">No roster (results only)</MenuItem>
+                        {watches.map((w) => (
+                          <MenuItem key={w.value} value={w.value}>
+                            {w.label}
+                          </MenuItem>
+                        ))}
+                      </TextField>
+                      <TextField size="small" label="Hours / details" placeholder="6:00 AM – 4:00 PM, 4x10" value={s.detail || ""} onChange={(e) => setSlot(i, { detail: e.target.value })} sx={{ flex: 2 }} />
+                    </>
                   )}
                   <TextField
                     size="small"
@@ -163,12 +197,54 @@ export function BidFormDialog({ open, onClose, onSaved, bid = null, initialKind 
                     <FiTrash2 />
                   </IconButton>
                 </Stack>
+                {kind === "shift" && s.shiftType && (
+                  <Stack direction="row" spacing={0.75} alignItems="center" flexWrap="wrap" useFlexGap sx={{ pl: { sm: 1 }, mt: -0.5 }}>
+                    <Typography sx={{ fontSize: 13, color: IOS.secondary, mr: 0.5 }}>Works</Typography>
+                    {DAY_LETTERS.map((letter, d) => {
+                      const on = (s.daysOfWeek || []).includes(d);
+                      return (
+                        <Chip
+                          key={d}
+                          size="small"
+                          label={letter}
+                          aria-label={DAY_NAMES[d]}
+                          color={on ? "primary" : "default"}
+                          variant={on ? "filled" : "outlined"}
+                          onClick={() => setSlot(i, { daysOfWeek: on ? s.daysOfWeek.filter((x) => x !== d) : [...(s.daysOfWeek || []), d].sort() })}
+                          sx={{ width: 32 }}
+                        />
+                      );
+                    })}
+                    <TextField select size="small" label="Role" value={s.role || ""} onChange={(e) => setSlot(i, { role: e.target.value })} SelectProps={{ displayEmpty: true }} InputLabelProps={{ shrink: true }} sx={{ minWidth: 150, ml: 1 }}>
+                      <MenuItem value="">Their own role</MenuItem>
+                      {roleOptions.map((r) => (
+                        <MenuItem key={r} value={r}>
+                          {r}
+                        </MenuItem>
+                      ))}
+                    </TextField>
+                  </Stack>
+                )}
+                </Stack>
               ))}
               <Button startIcon={<FiPlus />} onClick={() => setSlots((cur) => [...cur, blankSlot(kind)])} sx={{ alignSelf: "flex-start" }}>
                 Add {kind === "vacation" ? "period" : "slot"}
               </Button>
             </Stack>
           </Box>
+
+          {kind === "shift" && (
+            <Box>
+              <Typography sx={{ fontWeight: 700 }}>Roster period</Typography>
+              <Typography variant="body2" sx={{ color: IOS.secondary, mb: 1 }}>
+                When you publish, everyone goes on their watch's days for this period. Leave blank to publish results only.
+              </Typography>
+              <Stack direction={{ xs: "column", sm: "row" }} spacing={2}>
+                <TextField type="date" size="small" label="First day" InputLabelProps={{ shrink: true }} value={rosterStart} onChange={(e) => setRosterStart(e.target.value)} />
+                <TextField type="date" size="small" label="Last day" InputLabelProps={{ shrink: true }} value={rosterEnd} onChange={(e) => setRosterEnd(e.target.value)} />
+              </Stack>
+            </Box>
+          )}
 
           <Box>
             <Typography sx={{ fontWeight: 700 }}>Who picks first</Typography>

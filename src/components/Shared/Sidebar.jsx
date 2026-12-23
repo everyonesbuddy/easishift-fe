@@ -41,6 +41,8 @@ import {
 } from "react-icons/md";
 import logo from "../../assets/logos/wiserShifts-logo-dark.svg";
 import { useAuth } from "../../context/AuthContext";
+import useIndustry from "../../hooks/useIndustry";
+import { MENU_ORDER } from "../../config/industries";
 import { useNavigate, useLocation } from "react-router-dom";
 import { useState } from "react";
 import { darken, useTheme } from "@mui/material/styles";
@@ -70,7 +72,8 @@ function Sidebar({ mobileOpen, onMobileClose }) {
   const canViewFacilityPreferences =
     can("facility_preferences.view") || can("facility_preferences.manage");
 
-  const menuItems = [
+  const { industry, terms } = useIndustry();
+  const baseMenuItems = [
     { id: "today", icon: MdToday, label: "Today", to: "/dashboard" },
     ...(can("labor.view")
       ? [{ id: "labor", icon: MdInsights, label: "Labor", to: "/labor" }]
@@ -80,7 +83,7 @@ function Sidebar({ mobileOpen, onMobileClose }) {
           {
             id: "weekly-needs",
             icon: MdViewWeek,
-            label: "Weekly Needs",
+            label: terms.needs,
             to: "/staffing-template",
           },
         ]
@@ -90,7 +93,7 @@ function Sidebar({ mobileOpen, onMobileClose }) {
           {
             id: "schedule-builder",
             icon: MdCalendarToday,
-            label: "Schedule Builder",
+            label: terms.schedule,
             to: "/schedule",
           },
         ]
@@ -107,7 +110,7 @@ function Sidebar({ mobileOpen, onMobileClose }) {
           {
             id: "staff",
             icon: MdPeople,
-            label: "Staff",
+            label: terms.staff,
             to: "/staffs",
           },
         ]
@@ -127,7 +130,7 @@ function Sidebar({ mobileOpen, onMobileClose }) {
           {
             id: "timeoff-decisions",
             icon: MdEventBusy,
-            label: "Time Off Decisions",
+            label: terms.timeOff,
             to: "/timeoff-decisions",
           },
         ]
@@ -147,7 +150,7 @@ function Sidebar({ mobileOpen, onMobileClose }) {
           {
             id: "swap-requests",
             icon: MdSwapHoriz,
-            label: "Shift Swaps",
+            label: terms.swaps,
             to: "/swap-requests",
           },
         ]
@@ -178,6 +181,14 @@ function Sidebar({ mobileOpen, onMobileClose }) {
   ];
   // Facility setup and billing: visited now and then, so tucked into one
   // "Settings" row that opens in place (and stays open on those pages).
+  // Industry menu order (healthcare keeps the original order).
+  const order = MENU_ORDER[industry];
+  const menuItems = order
+    ? [...baseMenuItems].sort((a, b) => {
+        const ia = order.indexOf(a.id), ib = order.indexOf(b.id);
+        return (ia < 0 ? 999 : ia) - (ib < 0 ? 999 : ib);
+      })
+    : baseMenuItems;
   const settingsItems = [
     ...(canViewFacilityPreferences
       ? [

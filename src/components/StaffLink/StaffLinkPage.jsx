@@ -24,6 +24,7 @@ import { toLabel } from "../../utils/labels";
 import { IOS, tint } from "../../theme/ios";
 import PinScreen from "./PinScreen";
 import TextConsentCard from "./TextConsentCard";
+import StaffBidsCard from "./StaffBidsCard";
 
 // This device's PIN pass for this link (only used when the facility
 // requires a PIN). Storage can be blocked; then they just enter the PIN.
@@ -581,6 +582,8 @@ export default function StaffLinkPage() {
             {notice.text}
           </Alert>
         )}
+
+        <StaffBidsCard client={client} card={card} />
 
         {tab === "shifts" && (
           <Box sx={{ display: "flex", p: "3px", mb: 2, borderRadius: "10px", bgcolor: "rgba(118,118,128,0.12)" }} role="tablist" aria-label="Which shifts">

@@ -361,6 +361,11 @@ export default function StaffCreateAndEditForm({ staff, onSuccess, onClose }) {
     certificationTags: [],
     // tag -> "YYYY-MM-DD" expiry date (optional)
     certExpiry: {},
+    // Bid pick order (optional)
+    seniorityDate: "",
+    rank: "",
+    rankLevel: "",
+    badgeNumber: "",
     preferredDaysOfWeek: [],
     avoidDaysOfWeek: [],
     targetHoursPerWeek: "",
@@ -558,6 +563,10 @@ export default function StaffCreateAndEditForm({ staff, onSuccess, onClose }) {
             .filter((c) => c?.tag && c?.expiresAt)
             .map((c) => [String(c.tag).toLowerCase(), String(c.expiresAt).slice(0, 10)]),
         ),
+        seniorityDate: staff.seniorityDate ? String(staff.seniorityDate).slice(0, 10) : "",
+        rank: staff.rank || "",
+        rankLevel: staff.rankLevel ?? "",
+        badgeNumber: staff.badgeNumber || "",
         preferredDaysOfWeek: [],
         avoidDaysOfWeek: [],
         targetHoursPerWeek: "",
@@ -703,6 +712,11 @@ export default function StaffCreateAndEditForm({ staff, onSuccess, onClose }) {
           .map((tag) => tag.toLowerCase())
           .filter((tag) => form.certExpiry?.[tag])
           .map((tag) => ({ tag, expiresAt: form.certExpiry[tag] })),
+        // Bid pick order (blank clears)
+        seniorityDate: form.seniorityDate || null,
+        rank: form.rank.trim() || null,
+        rankLevel: form.rankLevel === "" ? null : Number(form.rankLevel),
+        badgeNumber: String(form.badgeNumber).trim() || null,
       };
 
       if (staff) {
@@ -1032,6 +1046,45 @@ export default function StaffCreateAndEditForm({ staff, onSuccess, onClose }) {
               )}
             </AccordionDetails>
           </Accordion>
+        </SectionCard>
+
+        <SectionCard
+          eyebrow="Bidding"
+          title="Seniority and Rank"
+          description="Optional. Shift and vacation bids use these to set who picks first. People without them pick last."
+        >
+          <Stack direction={{ xs: "column", sm: "row" }} spacing={2}>
+            <TextField
+              fullWidth
+              type="date"
+              label="Seniority date"
+              InputLabelProps={{ shrink: true }}
+              value={form.seniorityDate}
+              onChange={(e) => setForm({ ...form, seniorityDate: e.target.value })}
+            />
+            <TextField
+              fullWidth
+              label="Badge / employee number"
+              value={form.badgeNumber}
+              onChange={(e) => setForm({ ...form, badgeNumber: e.target.value })}
+            />
+          </Stack>
+          <Stack direction={{ xs: "column", sm: "row" }} spacing={2}>
+            <TextField
+              fullWidth
+              label="Rank (e.g. Sergeant)"
+              value={form.rank}
+              onChange={(e) => setForm({ ...form, rank: e.target.value })}
+            />
+            <TextField
+              fullWidth
+              type="number"
+              label="Rank level"
+              helperText="Higher picks first when a bid ranks by rank"
+              value={form.rankLevel}
+              onChange={(e) => setForm({ ...form, rankLevel: e.target.value })}
+            />
+          </Stack>
         </SectionCard>
 
         {hasFacilityRole && (

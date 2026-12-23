@@ -37,6 +37,7 @@ import {
   MdCreditCard,
   MdExpandMore,
   MdAdminPanelSettings,
+  MdHowToVote,
 } from "react-icons/md";
 import logo from "../../assets/logos/wiserShifts-logo-dark.svg";
 import { useAuth } from "../../context/AuthContext";
@@ -128,6 +129,16 @@ function Sidebar({ mobileOpen, onMobileClose }) {
             icon: MdEventBusy,
             label: "Time Off Decisions",
             to: "/timeoff-decisions",
+          },
+        ]
+      : []),
+    ...(can("schedule.manage")
+      ? [
+          {
+            id: "bidding",
+            icon: MdHowToVote,
+            label: "Bidding",
+            to: "/bidding",
           },
         ]
       : []),

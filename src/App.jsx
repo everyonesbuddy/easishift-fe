@@ -50,6 +50,8 @@ import FacilityPreferencesPage from "./components/StaffPortal/FacilityPreference
 import TenantBrandingPage from "./components/StaffPortal/FacilityPreferences/TenantBrandingPage";
 import TimeTrackingPage from "./components/StaffPortal/TimeTracking/TimeTrackingPage";
 import PayrollExportsPage from "./components/StaffPortal/Exports/PayrollExportsPage";
+import BiddingPage from "./components/StaffPortal/Bidding/BiddingPage";
+import BidDetailPage from "./components/StaffPortal/Bidding/BidDetailPage";
 import { ToastContainer } from "react-toastify";
 import { Box, CssBaseline } from "@mui/material";
 import { createTheme, ThemeProvider } from "@mui/material/styles";
@@ -276,6 +278,22 @@ export default function App() {
               element={
                 <PrivateRoute>
                   <MembersPage />
+                </PrivateRoute>
+              }
+            />
+            <Route
+              path="/bidding"
+              element={
+                <PrivateRoute>
+                  <BiddingPage />
+                </PrivateRoute>
+              }
+            />
+            <Route
+              path="/bidding/:id"
+              element={
+                <PrivateRoute>
+                  <BidDetailPage />
                 </PrivateRoute>
               }
             />

@@ -20,7 +20,9 @@ import {
   FiCalendar,
   FiChevronDown,
   FiClock,
+  FiHeart,
   FiLink,
+  FiShield,
   FiMessageCircle,
   FiTrendingUp,
   FiUsers,
@@ -41,8 +43,10 @@ export default function Navbar({ onMobileOpen }) {
     navigate("/");
   };
 
-  // Who it's for first (one page per buyer), then the features.
+  // Industries first, then who it's for (one page per buyer), then features.
   const featureLinks = [
+    { label: "Senior care & group homes", to: "/senior-living", icon: FiHeart },
+    { label: "Police & public safety", to: "/public-safety", icon: FiShield },
     { label: "For schedulers", to: "/for/schedulers", icon: FiCalendar },
     { label: "For directors and administrators", to: "/for/directors", icon: FiUsers },
     { label: "For regional operators", to: "/for/operators", icon: FiTrendingUp },

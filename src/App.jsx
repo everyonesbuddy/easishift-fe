@@ -14,6 +14,8 @@ import TimeClockAccuracyCalculator from "./components/Home/TimeClockAccuracyCalc
 import HoursPerResidentDayCalculator from "./components/Home/HoursPerResidentDayCalculator";
 import ScheduleCoverageCalculator from "./components/Home/ScheduleCoverageCalculator";
 import RolePage from "./components/Home/RolePage";
+import SeniorLivingPage from "./components/Home/SeniorLivingPage";
+import PublicSafetyPage from "./components/Home/PublicSafetyPage";
 import BlogIndex from "./components/Blog/BlogIndex";
 import BlogPost from "./components/Blog/BlogPost";
 import TermsAndConditions from "./components/Home/TermsAndConditions";
@@ -162,6 +164,8 @@ export default function App() {
             <Route path="/integrations" element={<IntegrationsPage />} />
             <Route path="/features/:feature" element={<FeatureLandingPage />} />
             <Route path="/for/:role" element={<RolePage />} />
+            <Route path="/senior-living" element={<SeniorLivingPage />} />
+            <Route path="/public-safety" element={<PublicSafetyPage />} />
             <Route path="/blog" element={<BlogIndex />} />
             <Route path="/blog/:slug" element={<BlogPost />} />
             <Route

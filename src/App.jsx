@@ -52,6 +52,7 @@ import TimeTrackingPage from "./components/StaffPortal/TimeTracking/TimeTracking
 import PayrollExportsPage from "./components/StaffPortal/Exports/PayrollExportsPage";
 import BiddingPage from "./components/StaffPortal/Bidding/BiddingPage";
 import BidDetailPage from "./components/StaffPortal/Bidding/BidDetailPage";
+import PickupApprovalsPage from "./components/StaffPortal/Schedule/PickupApprovalsPage";
 import { ToastContainer } from "react-toastify";
 import { Box, CssBaseline } from "@mui/material";
 import { createTheme, ThemeProvider } from "@mui/material/styles";
@@ -278,6 +279,14 @@ export default function App() {
               element={
                 <PrivateRoute>
                   <MembersPage />
+                </PrivateRoute>
+              }
+            />
+            <Route
+              path="/pickup-approvals"
+              element={
+                <PrivateRoute>
+                  <PickupApprovalsPage />
                 </PrivateRoute>
               }
             />

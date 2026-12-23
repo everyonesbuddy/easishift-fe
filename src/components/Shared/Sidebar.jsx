@@ -38,6 +38,7 @@ import {
   MdExpandMore,
   MdAdminPanelSettings,
   MdHowToVote,
+  MdHowToReg,
 } from "react-icons/md";
 import logo from "../../assets/logos/wiserShifts-logo-dark.svg";
 import { useAuth } from "../../context/AuthContext";
@@ -132,6 +133,16 @@ function Sidebar({ mobileOpen, onMobileClose }) {
             icon: MdEventBusy,
             label: terms.timeOff,
             to: "/timeoff-decisions",
+          },
+        ]
+      : []),
+    ...(can("schedule.view") && facilityPreferences?.overtime?.approvalRoles?.length
+      ? [
+          {
+            id: "pickup-approvals",
+            icon: MdHowToReg,
+            label: "Pickup Approvals",
+            to: "/pickup-approvals",
           },
         ]
       : []),

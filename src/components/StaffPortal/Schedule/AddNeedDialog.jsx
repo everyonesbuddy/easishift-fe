@@ -40,7 +40,8 @@ export default function AddNeedDialog({ open, initial, weekStart, days, onClose,
       ),
     [prefs],
   );
-  const [form, setForm] = useState({ date: "", slot: "", role: "", unitArea: "", certs: [], count: 1 });
+  const [form, setForm] = useState({ date: "", slot: "", role: "", unitArea: "", certs: [], count: 1, otCode: "" });
+  const otCodes = prefs?.overtime?.codesEnabled ? prefs?.overtime?.codes || [] : [];
   const [saving, setSaving] = useState(false);
 
   useEffect(() => {
@@ -52,6 +53,7 @@ export default function AddNeedDialog({ open, initial, weekStart, days, onClose,
       unitArea: initial?.unitArea || "",
       certs: [],
       count: 1,
+      otCode: "",
     });
     // Reset only when the dialog opens.
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -72,6 +74,7 @@ export default function AddNeedDialog({ open, initial, weekStart, days, onClose,
         unitArea: form.unitArea || null,
         requiredCertificationTags: form.certs,
         count: Number(form.count) || 1,
+        ...(form.otCode ? { otCode: form.otCode } : {}),
       });
       toast.success("Need added for that day", { autoClose: 2000 });
       onAdded?.();
@@ -153,6 +156,16 @@ export default function AddNeedDialog({ open, initial, weekStart, days, onClose,
               {prefs.certificationTags.map((tag) => (
                 <MenuItem key={tag} value={String(tag).toLowerCase()}>
                   {titleCase(tag)}
+                </MenuItem>
+              ))}
+            </TextField>
+          )}
+          {otCodes.length > 0 && (
+            <TextField select label="Overtime code (optional)" value={form.otCode} onChange={set("otCode")} size="small" helperText="Whoever picks this up gets the code on their shift.">
+              <MenuItem value="">Not overtime</MenuItem>
+              {otCodes.map((code) => (
+                <MenuItem key={code} value={code}>
+                  {titleCase(code)}
                 </MenuItem>
               ))}
             </TextField>

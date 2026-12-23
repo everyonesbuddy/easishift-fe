@@ -45,7 +45,7 @@ export const termsFor = (industry) => TERMS[industry] || TERMS.care;
 // Menu order (ids from the sidebar). Anything not listed keeps its place after these.
 export const MENU_ORDER = {
   care: null, // as it has always been
-  public_safety: ["today", "schedule-builder", "schedule", "bidding", "weekly-needs", "staff", "timeoff-decisions", "swap-requests", "labor", "attendance", "time-tracking", "payroll-exports", "members", "messages"],
+  public_safety: ["today", "schedule-builder", "schedule", "bidding", "pickup-approvals", "weekly-needs", "staff", "timeoff-decisions", "swap-requests", "labor", "attendance", "time-tracking", "payroll-exports", "members", "messages"],
 };
 
 // Optional features, with what they do and what changes for people.

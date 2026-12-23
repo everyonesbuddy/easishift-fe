@@ -14,6 +14,8 @@ import TimeClockAccuracyCalculator from "./components/Home/TimeClockAccuracyCalc
 import HoursPerResidentDayCalculator from "./components/Home/HoursPerResidentDayCalculator";
 import ScheduleCoverageCalculator from "./components/Home/ScheduleCoverageCalculator";
 import RolePage from "./components/Home/RolePage";
+import SeniorLivingPage from "./components/Home/SeniorLivingPage";
+import PublicSafetyPage from "./components/Home/PublicSafetyPage";
 import BlogIndex from "./components/Blog/BlogIndex";
 import BlogPost from "./components/Blog/BlogPost";
 import TermsAndConditions from "./components/Home/TermsAndConditions";
@@ -50,6 +52,10 @@ import FacilityPreferencesPage from "./components/StaffPortal/FacilityPreference
 import TenantBrandingPage from "./components/StaffPortal/FacilityPreferences/TenantBrandingPage";
 import TimeTrackingPage from "./components/StaffPortal/TimeTracking/TimeTrackingPage";
 import PayrollExportsPage from "./components/StaffPortal/Exports/PayrollExportsPage";
+import BiddingPage from "./components/StaffPortal/Bidding/BiddingPage";
+import BidDetailPage from "./components/StaffPortal/Bidding/BidDetailPage";
+import PickupApprovalsPage from "./components/StaffPortal/Schedule/PickupApprovalsPage";
+import SpecialAssignmentsPage from "./components/StaffPortal/Schedule/SpecialAssignmentsPage";
 import { ToastContainer } from "react-toastify";
 import { Box, CssBaseline } from "@mui/material";
 import { createTheme, ThemeProvider } from "@mui/material/styles";
@@ -158,6 +164,8 @@ export default function App() {
             <Route path="/integrations" element={<IntegrationsPage />} />
             <Route path="/features/:feature" element={<FeatureLandingPage />} />
             <Route path="/for/:role" element={<RolePage />} />
+            <Route path="/senior-living" element={<SeniorLivingPage />} />
+            <Route path="/public-safety" element={<PublicSafetyPage />} />
             <Route path="/blog" element={<BlogIndex />} />
             <Route path="/blog/:slug" element={<BlogPost />} />
             <Route
@@ -276,6 +284,38 @@ export default function App() {
               element={
                 <PrivateRoute>
                   <MembersPage />
+                </PrivateRoute>
+              }
+            />
+            <Route
+              path="/special-assignments"
+              element={
+                <PrivateRoute>
+                  <SpecialAssignmentsPage />
+                </PrivateRoute>
+              }
+            />
+            <Route
+              path="/pickup-approvals"
+              element={
+                <PrivateRoute>
+                  <PickupApprovalsPage />
+                </PrivateRoute>
+              }
+            />
+            <Route
+              path="/bidding"
+              element={
+                <PrivateRoute>
+                  <BiddingPage />
+                </PrivateRoute>
+              }
+            />
+            <Route
+              path="/bidding/:id"
+              element={
+                <PrivateRoute>
+                  <BidDetailPage />
                 </PrivateRoute>
               }
             />

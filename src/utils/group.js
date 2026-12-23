@@ -72,5 +72,6 @@ export const FACILITY_TYPE_OPTIONS = [
   { value: "group_home", label: "Group home" },
   { value: "behavioral_health", label: "Behavioral health" },
   { value: "hospice_house", label: "Hospice house" },
+  { value: "police_public_safety", label: "Police / public safety" },
   { value: "other", label: "Other" },
 ];

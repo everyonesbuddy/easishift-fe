@@ -23,12 +23,14 @@ import { withFilterOptions } from "../Schedule/sectionUtils";
 import { getRoleDisplayName } from "../../../constants/industryRoles";
 import { toLabel } from "../../../utils/labels";
 import { tagKey } from "../../../utils/tags";
+import useIndustry from "../../../hooks/useIndustry";
 
 /**
  * "What a normal week needs": how many of each role on each shift, by day.
  * Every new week's open slots come from this.
  */
 export default function StaffingTemplatePage() {
+  const { terms } = useIndustry();
   const { facilityPreferences, can } = useAuth();
   const navigate = useNavigate();
   const canEdit = can("coverage.manage");
@@ -97,7 +99,7 @@ export default function StaffingTemplatePage() {
     <Container sx={{ mt: 4, mb: 6 }}>
       <Box display="flex" justifyContent="space-between" alignItems="center" gap={2} flexWrap="wrap">
         <Box>
-          <Typography sx={{ fontSize: 28, fontWeight: 700, letterSpacing: "-0.02em", color: IOS.ink }}>Weekly Needs</Typography>
+          <Typography sx={{ fontSize: 28, fontWeight: 700, letterSpacing: "-0.02em", color: IOS.ink }}>{terms.needs}</Typography>
           <Typography sx={{ color: IOS.secondary, maxWidth: 720 }}>
             How many people each shift needs on a normal week. Each new week's
             open slots are filled in from this; change a single day on the

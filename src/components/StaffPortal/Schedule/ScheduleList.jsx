@@ -101,6 +101,7 @@ import {
   getRoleOptionsFromFacilityPreferences,
   getUserRoles,
 } from "../../../constants/industryRoles";
+import useIndustry from "../../../hooks/useIndustry";
 
 const SCHEDULE_STATUS_META = {
   scheduled: { label: "Scheduled", color: "#fbc02d", bg: "#DBEAFE" },
@@ -170,6 +171,7 @@ const getScheduleTourSteps = ({
 };
 
 export default function ScheduleList() {
+  const { terms, isPublicSafety } = useIndustry();
   const { user, can, facilityPreferences, tenant } = useAuth();
   const rc = (role) => roleColor(role, facilityPreferences?.roleFamilies);
   const displayTimeZone = getDisplayTimeZone(facilityPreferences);
@@ -2742,7 +2744,7 @@ export default function ScheduleList() {
             gap: 1,
           }}
         >
-          Staff Scheduling
+          {isPublicSafety ? terms.schedule : "Staff Scheduling"}
           <GuideHelpButton
             tourId="schedule-list"
             tourSteps={scheduleTourSteps}

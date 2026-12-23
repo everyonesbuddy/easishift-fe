@@ -24,6 +24,7 @@ import { toLabel } from "../../utils/labels";
 import { IOS, tint } from "../../theme/ios";
 import PinScreen from "./PinScreen";
 import TextConsentCard from "./TextConsentCard";
+import StaffBidsCard from "./StaffBidsCard";
 
 // This device's PIN pass for this link (only used when the facility
 // requires a PIN). Storage can be blocked; then they just enter the PIN.
@@ -327,11 +328,18 @@ export default function StaffLinkPage() {
   };
 
   const pickUp = async (coverage) => {
-    const ok = await run(
-      () => client.post("/open-shifts/pick-up", { coverageId: coverage._id }),
-      "It's yours. The shift is on your schedule.",
-    );
-    if (ok) loadTab("open");
+    let pending = false;
+    const ok = await run(async () => {
+      const res = await client.post("/open-shifts/pick-up", { coverageId: coverage._id });
+      pending = Boolean(res.data?.pending);
+    }, null);
+    if (ok) {
+      setNotice({
+        severity: "success",
+        text: pending ? "Requested. A supervisor will approve or decline it, and you'll get a message." : "It's yours. The shift is on your schedule.",
+      });
+      loadTab("open");
+    }
   };
 
   const respondSwap = async (swap, decision) => {
@@ -582,6 +590,8 @@ export default function StaffLinkPage() {
           </Alert>
         )}
 
+        <StaffBidsCard client={client} card={card} />
+
         {tab === "shifts" && (
           <Box sx={{ display: "flex", p: "3px", mb: 2, borderRadius: "10px", bgcolor: "rgba(118,118,128,0.12)" }} role="tablist" aria-label="Which shifts">
             {[
@@ -777,11 +787,19 @@ export default function StaffLinkPage() {
                       {pretty(c.role)}
                       {c.unitArea ? ` · ${pretty(c.unitArea)}` : ""}
                       {c.remaining > 1 ? ` · ${c.remaining} spots` : ""}
+                      {c.otCode ? ` · Overtime: ${pretty(c.otCode)}` : ""}
                     </Typography>
+                    {c.needsApproval && !c.requested && (
+                      <Typography variant="body2" sx={{ color: IOS.secondary, fontSize: 13 }}>Needs a supervisor's approval</Typography>
+                    )}
                   </Box>
-                  <Button variant="contained" disabled={busy} onClick={() => pickUp(c)} sx={{ textTransform: "none", whiteSpace: "nowrap", flexShrink: 0 }}>
-                    Pick up
-                  </Button>
+                  {c.requested ? (
+                    <Chip label="Requested" sx={{ flexShrink: 0 }} />
+                  ) : (
+                    <Button variant="contained" disabled={busy} onClick={() => pickUp(c)} sx={{ textTransform: "none", whiteSpace: "nowrap", flexShrink: 0 }}>
+                      {c.needsApproval ? "Request" : "Pick up"}
+                    </Button>
+                  )}
                 </Box>
               </Paper>
             ))}

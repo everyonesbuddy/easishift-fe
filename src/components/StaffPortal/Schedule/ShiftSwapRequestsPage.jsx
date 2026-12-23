@@ -21,6 +21,7 @@ import api from "../../../config/api";
 import { useAuth } from "../../../context/AuthContext";
 import { formatInTimeZone, getDisplayTimeZone } from "../../../utils/timeZone";
 import ShiftSwapRequestModal from "./ShiftSwapRequestModal";
+import useIndustry from "../../../hooks/useIndustry";
 
 const STATUS_COLOR = {
   pending_admin: "warning",
@@ -48,6 +49,7 @@ const formatWindow = (startTime, endTime, timeZone) => {
 };
 
 export default function ShiftSwapRequestsPage() {
+  const { isPublicSafety } = useIndustry();
   const { user, can, facilityPreferences } = useAuth();
   const displayTimeZone = getDisplayTimeZone(facilityPreferences);
   const canManageSchedules = can("schedule.manage");
@@ -175,7 +177,7 @@ export default function ShiftSwapRequestsPage() {
             variant="h5"
             sx={{ fontSize: { xs: "1.1rem", md: "1.4rem" } }}
           >
-            Shift Swap Requests
+            {isPublicSafety ? "Shift Trade Requests" : "Shift Swap Requests"}
           </Typography>
           <Typography
             color="text.secondary"

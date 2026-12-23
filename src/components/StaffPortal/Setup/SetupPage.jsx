@@ -33,6 +33,7 @@ const TYPE_NOTES = {
   behavioral_health: "Behavioral health techs with RN coverage",
   hospice_house: "RNs and hospice aides on every shift",
   home_care: "Caregivers on day and overnight visits",
+  police_public_safety: "Officers, sergeants and dispatchers on 10-hour watches; turns on shift and vacation bidding",
   other: "Start blank and set your own roles",
 };
 

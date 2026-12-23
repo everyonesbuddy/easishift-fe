@@ -20,6 +20,7 @@ import { ineligibleReason } from "../../../utils/deliveryReasons";
 import { GRID, slotLabel, titleCase } from "./weekGridUtils";
 import { toastWithUndo, useUndoCallOut } from "./undoCallOut";
 import { IOS, roleColor, tint } from "../../../theme/ios";
+import useIndustry from "../../../hooks/useIndustry";
 
 const initials = (name) =>
   String(name || "?")
@@ -67,6 +68,7 @@ const AFTER_SHIFT_OUT = new Set(["scheduled", "no_show", "completed"]);
 export default function SlotDrawer({ open, row, weekStart, weekPublished, callOuts = 0, people, calledOut = [], canEdit, onClose, onChanged, onCallOut }) {
   const { facilityPreferences, session } = useAuth();
   const [candidates, setCandidates] = useState(null);
+  const { isPublicSafety } = useIndustry();
   const [busyId, setBusyId] = useState(null);
   const [confirmRemoveId, setConfirmRemoveId] = useState(null);
   const [confirmOutId, setConfirmOutId] = useState(null);
@@ -151,7 +153,7 @@ export default function SlotDrawer({ open, row, weekStart, weekPublished, callOu
     }
   };
 
-  const assign = async (candidate) => {
+  const assign = async (candidate, extra = {}) => {
     setBusyId(candidate.staffId);
     try {
       await api.post("/schedules", {
@@ -165,8 +167,9 @@ export default function SlotDrawer({ open, row, weekStart, weekPublished, callOu
         endTime: row.endTime,
         // Covering a call-out is urgent: tell them now.
         ...(weekPublished && callOuts > 0 ? { sendNow: true } : {}),
+        ...extra,
       });
-      afterEdit(`${candidate.name} added`, weekPublished && callOuts > 0);
+      afterEdit(`${candidate.name} added${extra.outOfClass ? " (out of class)" : ""}`, weekPublished && callOuts > 0);
       onChanged?.();
     } catch (err) {
       if (err?.response?.status !== 402) toast.error(errorText(err, "Couldn't assign"));
@@ -436,9 +439,17 @@ export default function SlotDrawer({ open, row, weekStart, weekPublished, callOu
                 {showOthers && (
                   <Stack spacing={0.25} sx={{ mt: 0.5 }}>
                     {others.map((c) => (
-                      <Typography key={c.staffId} sx={{ fontSize: 13, color: GRID.muted }}>
-                        {c.name}: {(c.reasons || []).map(ineligibleReason).join(", ")}
-                      </Typography>
+                      <Stack key={c.staffId} direction="row" alignItems="center" spacing={1}>
+                        <Typography sx={{ fontSize: 13, color: GRID.muted, flex: 1 }}>
+                          {c.name}: {(c.reasons || []).map(ineligibleReason).join(", ")}
+                        </Typography>
+                        {/* Public safety: someone can work a role they don't hold (e.g. acting sergeant). */}
+                        {isPublicSafety && (c.reasons || []).length === 1 && c.reasons[0] === "role" && remaining > 0 && (
+                          <Button size="small" disabled={busyId === c.staffId} onClick={() => assign(c, { outOfClass: true })} sx={{ textTransform: "none", whiteSpace: "nowrap" }}>
+                            Assign out of class
+                          </Button>
+                        )}
+                      </Stack>
                     ))}
                   </Stack>
                 )}

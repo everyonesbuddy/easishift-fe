@@ -132,7 +132,7 @@ function Sidebar({ mobileOpen, onMobileClose }) {
           },
         ]
       : []),
-    ...(can("schedule.manage")
+    ...(can("schedule.manage") && facilityPreferences?.bidding?.enabled
       ? [
           {
             id: "bidding",

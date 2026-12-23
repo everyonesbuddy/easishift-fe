@@ -787,6 +787,7 @@ export default function FacilityPreferencesPage() {
     { id: "facility", label: "Facility" },
     { id: "workweeks", label: "Workweeks" },
     { id: "time-tracking", label: "Time tracking" },
+    { id: "bidding", label: "Bidding" },
     { id: "staff-links", label: "Staff links" },
     { id: "notifications", label: "Notifications" },
     { id: "advanced", label: "Advanced" },
@@ -1251,6 +1252,18 @@ export default function FacilityPreferencesPage() {
             </Section>
 
             {/* ── Staff links ── */}
+            {/* ── Bidding ── */}
+            <Section id="bidding" title="Shift and vacation bidding" description="Staff pick their shifts or vacation one at a time, in seniority or rank order, from their personal link. Common for police and public safety.">
+              <Row first label="Bidding" help={prefs.bidding?.enabled ? "On. Bidding shows in the menu for schedulers." : "Off. Bidding is hidden."}>
+                <Toggle
+                  checked={Boolean(prefs.bidding?.enabled)}
+                  onChange={(v) => setPrefs((prev) => ({ ...prev, bidding: { ...(prev.bidding || {}), enabled: v } }))}
+                  disabled={readOnly}
+                  label="Shift and vacation bidding"
+                />
+              </Row>
+            </Section>
+
             <Section
               id="staff-links"
               title="Staff links"

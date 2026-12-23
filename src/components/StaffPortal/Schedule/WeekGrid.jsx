@@ -37,6 +37,7 @@ import {
   withFilterOptions,
 } from "./sectionUtils";
 import ViewFilter from "./ViewFilter";
+import useIndustry from "../../../hooks/useIndustry";
 
 /**
  * The week, as needs vs people. Rows are shift + role (+ area), columns are
@@ -258,6 +259,8 @@ export default function WeekGrid({ week, onChanged, onCallOut, filter, onFilterC
   const canEdit = can("schedule.manage");
   const [openRowId, setOpenRowId] = useState(null);
   const [addFor, setAddFor] = useState(null); // { date, shiftType, shiftTag, role, unitArea } | {}
+  // Bid workspaces get their roster from bids, so there's no auto-fill.
+  const { byBid } = useIndustry();
   const [autoFillOpen, setAutoFillOpen] = useState(false);
   const [autoFilling, setAutoFilling] = useState(false);
   // "Fill all" or "Fill a section", and keep last week's people (on by default).
@@ -432,6 +435,7 @@ export default function WeekGrid({ week, onChanged, onCallOut, filter, onFilterC
           </Button>
           {canEdit && (
           <>
+          {!byBid && (
           <Button
             size="small"
             startIcon={<FiZap />}
@@ -445,6 +449,7 @@ export default function WeekGrid({ week, onChanged, onCallOut, filter, onFilterC
           >
             Auto-fill open slots
           </Button>
+          )}
           <Button
             size="small"
             startIcon={<FiPlus />}

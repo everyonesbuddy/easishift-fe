@@ -39,6 +39,7 @@ import {
   MdAdminPanelSettings,
   MdHowToVote,
   MdHowToReg,
+  MdAssignmentInd,
 } from "react-icons/md";
 import logo from "../../assets/logos/wiserShifts-logo-dark.svg";
 import { useAuth } from "../../context/AuthContext";
@@ -133,6 +134,16 @@ function Sidebar({ mobileOpen, onMobileClose }) {
             icon: MdEventBusy,
             label: terms.timeOff,
             to: "/timeoff-decisions",
+          },
+        ]
+      : []),
+    ...(can("schedule.view") && facilityPreferences?.specialAssignments?.enabled
+      ? [
+          {
+            id: "special-assignments",
+            icon: MdAssignmentInd,
+            label: "Special Assignments",
+            to: "/special-assignments",
           },
         ]
       : []),

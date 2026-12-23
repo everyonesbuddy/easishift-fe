@@ -53,6 +53,7 @@ import PayrollExportsPage from "./components/StaffPortal/Exports/PayrollExportsP
 import BiddingPage from "./components/StaffPortal/Bidding/BiddingPage";
 import BidDetailPage from "./components/StaffPortal/Bidding/BidDetailPage";
 import PickupApprovalsPage from "./components/StaffPortal/Schedule/PickupApprovalsPage";
+import SpecialAssignmentsPage from "./components/StaffPortal/Schedule/SpecialAssignmentsPage";
 import { ToastContainer } from "react-toastify";
 import { Box, CssBaseline } from "@mui/material";
 import { createTheme, ThemeProvider } from "@mui/material/styles";
@@ -279,6 +280,14 @@ export default function App() {
               element={
                 <PrivateRoute>
                   <MembersPage />
+                </PrivateRoute>
+              }
+            />
+            <Route
+              path="/special-assignments"
+              element={
+                <PrivateRoute>
+                  <SpecialAssignmentsPage />
                 </PrivateRoute>
               }
             />

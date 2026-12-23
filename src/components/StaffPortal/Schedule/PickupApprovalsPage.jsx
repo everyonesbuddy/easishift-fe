@@ -30,7 +30,6 @@ export default function PickupApprovalsPage() {
     [status],
   );
   useEffect(() => {
-    setRows(null);
     load();
   }, [load]);
 
@@ -60,7 +59,11 @@ export default function PickupApprovalsPage() {
       <Typography sx={{ color: IOS.secondary, mt: 0.5, mb: 2.5 }}>
         Open shifts picked up by {(facilityPreferences?.overtime?.approvalRoles || []).map(toLabel).join(", ") || "the roles you chose"} wait here. Everyone else's pickups are assigned right away.
       </Typography>
-      <ToggleButtonGroup exclusive size="small" value={status} onChange={(_, v) => v && setStatus(v)} sx={{ mb: 2 }}>
+      <ToggleButtonGroup exclusive size="small" value={status} onChange={(_, v) => {
+          if (!v) return;
+          setRows(null);
+          setStatus(v);
+        }} sx={{ mb: 2 }}>
         <ToggleButton value="pending">Waiting</ToggleButton>
         <ToggleButton value="approved">Approved</ToggleButton>
         <ToggleButton value="denied">Declined</ToggleButton>

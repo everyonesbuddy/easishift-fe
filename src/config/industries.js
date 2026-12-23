@@ -48,6 +48,31 @@ export const MENU_ORDER = {
   public_safety: ["today", "schedule-builder", "schedule", "bidding", "pickup-approvals", "special-assignments", "weekly-needs", "staff", "timeoff-decisions", "swap-requests", "labor", "attendance", "time-tracking", "payroll-exports", "members", "messages"],
 };
 
+// How a facility builds its schedule: one way or the other, never both.
+// Stored as bidding.enabled ("bid" when on).
+export const SCHEDULE_MODES = {
+  weekly: {
+    label: "Week by week",
+    description: "You build each week from Weekly Needs, by hand or with auto-fill, then send it.",
+    fits: ["care"],
+    switchTo:
+      "Bidding turns off. Any open bids stop where they are, and published bid results and the roster they built stay on the schedule. Auto-fill and building the week come back.",
+    caution:
+      "Police and public safety teams usually set the roster by bid. Switching to week by week means you, not seniority, decide who works which shift from now on.",
+  },
+  bid: {
+    label: "By bid (seniority)",
+    description: "People pick their shifts or vacation weeks in seniority order, and the bid builds the roster for the whole period.",
+    fits: ["public_safety"],
+    switchTo:
+      "Bidding turns on, and auto-fill turns off, so the roster only comes from bids. You can still add a shift by hand, post overtime, approve trades and time off.",
+    caution:
+      "Bidding is how unionized police, fire and dispatch teams set schedules. In a healthcare building it changes how shifts are handed out: people pick by seniority instead of you building the week, and newer staff pick last. Choose it only if your contract or policy calls for bidding.",
+  },
+};
+
+export const scheduleModeOf = (prefs) => (prefs?.bidding?.enabled ? "bid" : "weekly");
+
 // Optional features, with what they do and what changes for people.
 // `fits`: industries it's made for. Turning it on elsewhere asks first.
 export const FEATURES = [

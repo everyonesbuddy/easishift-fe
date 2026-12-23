@@ -34,6 +34,56 @@ const SLOT_COLORS = ["#007AFF", "#AF52DE", "#5856D6", "#FF9500", "#A2845E", "#34
 
 const fmtDate = (d) => (d ? new Date(d).toLocaleDateString(undefined, { month: "short", day: "numeric", year: "numeric" }) : "—");
 // Seniority dates are calendar days (stored at UTC midnight): don't shift them.
+const REASON = {
+  time_off: "on approved time off",
+  already_working: "already working then",
+  no_shift_time: "watch has no shift time set",
+};
+
+const keyDay = (k) => fmtDay(`${k}T12:00:00Z`).replace(/, \d{4}$/, "");
+
+/** Who was left off the roster or taken off shifts, grouped by person. */
+function RosterNotes({ bid }) {
+  const { facilityPreferences } = useAuth();
+  const zone = facilityPreferences?.facilityTimezone || undefined;
+  const nameOf = new Map((bid.participants || []).map((p) => [String(p.staffId), p.name]));
+  const rows = [];
+  const skipped = bid.roster?.skippedList || [];
+  const groups = new Map();
+  for (const x of skipped) {
+    const k = `${x.staffId}|${x.reason}`;
+    if (!groups.has(k)) groups.set(k, { staffId: x.staffId, reason: REASON[x.reason] || x.reason, days: [] });
+    groups.get(k).days.push(keyDay(x.dateKey));
+  }
+  rows.push(...groups.values());
+  const removed = new Map();
+  for (const x of bid.removedShifts || []) {
+    const k = String(x.staffId);
+    if (!removed.has(k)) removed.set(k, { staffId: k, reason: "taken off for vacation", days: [] });
+    removed.get(k).days.push(new Date(x.startTime).toLocaleDateString(undefined, { month: "short", day: "numeric", timeZone: zone }));
+  }
+  rows.push(...removed.values());
+  if (!rows.length) return null;
+  return (
+    <Box component="details" sx={{ ...card, mb: 2.5, p: 2, "& summary": { cursor: "pointer", fontWeight: 700 } }}>
+      <summary>
+        {skipped.length ? "Left off the roster" : "Taken off the roster"} ({rows.length} {rows.length === 1 ? "person" : "people"})
+      </summary>
+      <Box component="table" sx={{ width: "100%", mt: 1.5, borderCollapse: "collapse", fontSize: 14, "& td": { py: 0.75, borderTop: `1px solid ${IOS.separator}`, verticalAlign: "top", pr: 2 } }}>
+        <tbody>
+          {rows.map((r) => (
+            <tr key={`${r.staffId}-${r.reason}`}>
+              <td style={{ whiteSpace: "nowrap", fontWeight: 600 }}>{nameOf.get(String(r.staffId)) || "(removed)"}</td>
+              <td style={{ whiteSpace: "nowrap", color: IOS.secondary }}>{r.reason}</td>
+              <td>{r.days.length > 8 ? `${r.days.slice(0, 8).join(", ")} and ${r.days.length - 8} more` : r.days.join(", ")}</td>
+            </tr>
+          ))}
+        </tbody>
+      </Box>
+    </Box>
+  );
+}
+
 const fmtDay = (d) => (d ? new Date(d).toLocaleDateString(undefined, { month: "short", day: "numeric", year: "numeric", timeZone: "UTC" }) : "—");
 const errorText = (err, fallback) => err?.response?.data?.message || fallback;
 
@@ -154,7 +204,7 @@ export default function BidDetailPage() {
                 onClick={() =>
                   window.confirm(
                     bid.kind === "vacation"
-                      ? "Publish results? Everyone gets their result, and each vacation pick becomes approved time off."
+                      ? "Publish results? Everyone gets their result, each vacation pick becomes approved time off, and people come off any shifts they already had on those days."
                       : bid.rosterStart
                         ? `Publish results? Everyone gets their result, and each person goes on the roster on their watch's days from ${bid.rosterStart} to ${bid.rosterEnd}.`
                         : "Publish results? Everyone gets a text or email with their result.",
@@ -171,10 +221,16 @@ export default function BidDetailPage() {
       {bid.roster?.builtAt && (
         <Alert severity="success" sx={{ mb: 2, borderRadius: IOS.radius.cell }}>
           Roster built: {bid.roster.created} shift{bid.roster.created === 1 ? "" : "s"} from {bid.rosterStart} to {bid.rosterEnd}
-          {bid.roster.skipped ? `. ${bid.roster.skipped} skipped because the person was already working then.` : "."}{" "}
+          {bid.roster.skipped ? `. ${bid.roster.skipped} left off because the person was on time off or already working then (list below).` : "."}{" "}
           <RouterLink to="/schedule">Open the roster</RouterLink>
         </Alert>
       )}
+      {bid.kind === "vacation" && bid.status === "published" && (bid.removedShifts || []).length > 0 && (
+        <Alert severity="info" sx={{ mb: 2, borderRadius: IOS.radius.cell }}>
+          {bid.removedShifts.length} shift{bid.removedShifts.length === 1 ? "" : "s"} came off the roster because people won those days off. Any watch that's now below Minimum Staffing shows as open on the roster.
+        </Alert>
+      )}
+      <RosterNotes bid={bid} />
 
       <Box sx={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(180px, 1fr))", gap: 1.5, mb: 2.5 }}>
         <Stat label="People in this bid" value={bid.stats.people} />

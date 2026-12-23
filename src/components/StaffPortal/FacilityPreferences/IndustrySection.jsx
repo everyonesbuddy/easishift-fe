@@ -17,7 +17,15 @@ import {
 import { Row, Section, TagEditor, Toggle } from "./PrefsUi";
 import { IOS } from "../../../theme/ios";
 import { toLabel } from "../../../utils/labels";
-import { DEFAULT_OVERTIME_CODES, FEATURES, INDUSTRIES, featureOn, industryOf } from "../../../config/industries";
+import {
+  DEFAULT_OVERTIME_CODES,
+  FEATURES,
+  INDUSTRIES,
+  SCHEDULE_MODES,
+  featureOn,
+  industryOf,
+  scheduleModeOf,
+} from "../../../config/industries";
 
 const slug = (v) => String(v || "").trim().toLowerCase().replace(/[\s-]+/g, "_").replace(/[^a-z0-9_]/g, "");
 
@@ -77,6 +85,24 @@ export default function IndustrySection({ prefs, setPrefs, readOnly, selectSx })
     });
   };
 
+  const mode = scheduleModeOf(prefs);
+  const changeMode = (next) => {
+    if (next === mode) return;
+    const m = SCHEDULE_MODES[next];
+    const fits = m.fits.includes(industry);
+    setConfirm({
+      title: `Build the schedule ${next === "bid" ? "by bid" : "week by week"}?`,
+      body: (
+        <>
+          {!fits && <Typography sx={{ mb: 1.5, fontWeight: 600 }}>{m.caution}</Typography>}
+          <Typography>{m.switchTo}</Typography>
+        </>
+      ),
+      yesLabel: "Switch",
+      onYes: () => setPrefs((p) => withFeature(p, "bidding", next === "bid")),
+    });
+  };
+
   const toggleFeature = (feature, on) => {
     const fits = feature.fits.includes(industry);
     if (on && !fits && feature.caution) {
@@ -127,7 +153,27 @@ export default function IndustrySection({ prefs, setPrefs, readOnly, selectSx })
         </Select>
       </Row>
 
-      {FEATURES.map((feature) => {
+      <Row
+        label="How do you build the schedule?"
+        help={`${SCHEDULE_MODES[mode].description} A workspace uses one way, so the two never mix.`}
+      >
+        <Select
+          size="small"
+          value={mode}
+          onChange={(e) => changeMode(e.target.value)}
+          disabled={readOnly}
+          inputProps={{ "aria-label": "How do you build the schedule?" }}
+          sx={{ ...selectSx, width: { xs: "100%", sm: 280 } }}
+        >
+          {Object.entries(SCHEDULE_MODES).map(([key, m]) => (
+            <MenuItem key={key} value={key}>
+              {m.label}
+            </MenuItem>
+          ))}
+        </Select>
+      </Row>
+
+      {FEATURES.filter((f) => f.key !== "bidding").map((feature) => {
         const on = featureOn(prefs, feature.key);
         const fits = feature.fits.includes(industry);
         return (

@@ -1,97 +1,179 @@
 import { useEffect, useState } from "react";
-import { Alert, Box, Button, CircularProgress, GlobalStyles, TextField, Typography } from "@mui/material";
-import { FiArrowRight, FiEdit2, FiPrinter } from "react-icons/fi";
-import { useNavigate } from "react-router-dom";
+import { Alert, Box, Button, ButtonBase, CircularProgress, GlobalStyles, TextField, Typography } from "@mui/material";
+import { FiChevronDown, FiChevronRight, FiEdit2, FiPause, FiPlay, FiPrinter } from "react-icons/fi";
 import { toast } from "react-toastify";
 import api from "./hqApi";
-import { IOS } from "../../theme/ios";
+import { IOS, tint } from "../../theme/ios";
 import { Tag } from "./HqBits";
 import { errorText } from "./hqFormat";
-import { AUDIENCES, CHANNEL_LABELS } from "./usePlaybookPlays";
-import { MESSAGE_FIELDS, targetSentence, targetText } from "./playFormat";
-import BuyerMessage from "./BuyerMessage";
-import PlaybookFlows, { PlayAtAGlance } from "./HqPlaybookFlows";
+import { AUDIENCES, CHANNEL_LABELS, invalidatePlays } from "./usePlaybookPlays";
+import { targetText } from "./playFormat";
 
-const PAGE_FOR = { scheduler: "schedulers", director: "leadership", operator: "leadership" };
+// The order the plays are read in: calls, then follow-up email, then LinkedIn, then Google Ads.
+const CHANNEL_ORDER = ["calls", "email", "linkedin", "search"];
+const byChannel = (a, b) => (CHANNEL_ORDER.indexOf(a.channel) + 1 || 9) - (CHANNEL_ORDER.indexOf(b.channel) + 1 || 9) || (a.order ?? 0) - (b.order ?? 0);
 
 const H = ({ children, sub }) => (
-  <Box sx={{ mt: 5, mb: 1.5 }}>
-    <Typography component="h2" sx={{ fontSize: 22, fontWeight: 700, letterSpacing: "-0.02em" }}>{children}</Typography>
+  <Box sx={{ mt: 4.5, mb: 1.5, breakAfter: "avoid" }}>
+    <Typography component="h2" sx={{ fontSize: 21, fontWeight: 700, letterSpacing: "-0.02em" }}>{children}</Typography>
     {sub && <Typography sx={{ color: IOS.secondary, fontSize: 14.5, mt: 0.25 }}>{sub}</Typography>}
   </Box>
 );
-const P = ({ children }) => <Typography sx={{ fontSize: 16, lineHeight: 1.7, color: IOS.ink, maxWidth: 820 }}>{children}</Typography>;
+const card = { p: 2, borderRadius: IOS.radius.card, bgcolor: IOS.surface, border: `1px solid ${IOS.hairline}`, breakInside: "avoid" };
+const Label = ({ children }) => <Typography sx={{ fontSize: 12, fontWeight: 700, color: IOS.secondary, textTransform: "uppercase", letterSpacing: "0.04em", mt: 1.25 }}>{children}</Typography>;
 
-/** Editing the written parts: plain text boxes, saved together. */
+/** One play: who, the goal, when, the steps, and its scripts (folded). */
+function Play({ p, onToggle, busy }) {
+  const [open, setOpen] = useState(false);
+  const ready = p.active === false;
+  return (
+    <Box sx={{ ...card, borderLeft: `4px solid ${ready ? IOS.orange : IOS.green}` }}>
+      <Box sx={{ display: "flex", gap: 1, alignItems: "center", flexWrap: "wrap" }}>
+        <Typography sx={{ fontWeight: 700, fontSize: 16.5, flex: "1 1 260px" }}>{p.title}</Typography>
+        <Tag color={ready ? IOS.orange : IOS.green}>{ready ? "Ready" : "Running"}</Tag>
+        <Button
+          data-hq-chrome
+          size="small"
+          variant={ready ? "contained" : "text"}
+          disableElevation
+          disabled={busy}
+          startIcon={ready ? <FiPlay /> : <FiPause />}
+          onClick={() => onToggle(p)}
+          sx={{ borderRadius: IOS.radius.round, ...(ready ? {} : { color: IOS.secondary }) }}
+        >
+          {ready ? "Turn it on" : "Pause"}
+        </Button>
+      </Box>
+      <Typography sx={{ fontSize: 14.5, color: IOS.secondary, mt: 0.5 }}>{p.goal}</Typography>
+      <Box sx={{ display: "flex", gap: 0.75, flexWrap: "wrap", mt: 1 }}>
+        {(p.audience || []).map((a) => (AUDIENCES[a] ? <Tag key={a} color={AUDIENCES[a].color}>{AUDIENCES[a].short}</Tag> : null))}
+        {p.weeklyTarget ? <Tag color={IOS.blue}>{targetText(p)}</Tag> : null}
+        {p.followUps?.length ? <Tag color={IOS.blue}>Follow-ups on day {p.followUps.join(", ")}</Tag> : null}
+      </Box>
+      <Label>Who</Label>
+      <Typography sx={{ fontSize: 14.5, lineHeight: 1.55 }}>{p.who}</Typography>
+      {p.when && (
+        <>
+          <Label>When</Label>
+          <Typography sx={{ fontSize: 14.5, lineHeight: 1.55 }}>
+            {p.when}
+            {p.volume ? ` ${p.volume}` : ""}
+          </Typography>
+        </>
+      )}
+      {p.steps?.length > 0 && (
+        <>
+          <Label>{ready ? "How to set it up" : "How it runs"}</Label>
+          <Box component="ol" sx={{ m: 0, mt: 0.5, pl: 2.5, "& li": { fontSize: 14.5, lineHeight: 1.55, mb: 0.5 } }}>
+            {p.steps.map((s) => (
+              <li key={s}>{s}</li>
+            ))}
+          </Box>
+        </>
+      )}
+      {p.scripts?.length > 0 && (
+        <>
+          <ButtonBase onClick={() => setOpen(!open)} sx={{ mt: 1, fontSize: 13.5, fontWeight: 650, color: IOS.blue, gap: 0.5 }}>
+            {open ? <FiChevronDown /> : <FiChevronRight />} Scripts ({p.scripts.length})
+          </ButtonBase>
+          {open &&
+            p.scripts.map((s) => (
+              <Box key={s.label} sx={{ mt: 1, p: 1.5, borderRadius: "10px", bgcolor: IOS.canvas }}>
+                <Typography sx={{ fontSize: 13, fontWeight: 700 }}>{s.label}</Typography>
+                {s.subject && <Typography sx={{ fontSize: 13.5, color: IOS.secondary }}>Subject: {s.subject}</Typography>}
+                <Typography sx={{ fontSize: 14, whiteSpace: "pre-wrap", lineHeight: 1.55, mt: 0.5 }}>{s.body}</Typography>
+              </Box>
+            ))}
+        </>
+      )}
+    </Box>
+  );
+}
+
+/** Edit the overview and the message (the line, under it, the four ways, words, offer). */
 function EditText({ meta, onSaved, onCancel }) {
-  const [m, setM] = useState(meta);
-  const f = { size: "small", fullWidth: true, multiline: true, sx: { bgcolor: IOS.surface } };
+  const [m, setM] = useState({ overview: meta.overview || "", message: { ...meta.message, ways: (meta.message?.ways || []).map((w) => ({ ...w })) } });
+  const [saving, setSaving] = useState(false);
+  const setMsg = (k, v) => setM((x) => ({ ...x, message: { ...x.message, [k]: v } }));
+  const setWay = (i, k, v) => setM((x) => ({ ...x, message: { ...x.message, ways: x.message.ways.map((w, j) => (j === i ? { ...w, [k]: v } : w)) } }));
+  const f = { size: "small", fullWidth: true, multiline: true, sx: { bgcolor: IOS.surface, mt: 1.5 } };
   const save = async () => {
+    setSaving(true);
     try {
-      await api.put("/hq/playbook/meta", m);
-      toast.success("Playbook saved");
+      await api.put("/hq/playbook/meta", { ...meta, overview: m.overview, message: m.message });
+      toast.success("Saved");
       onSaved();
     } catch (err) {
       toast.error(errorText(err, "Couldn't save"));
+    } finally {
+      setSaving(false);
     }
   };
-  const setBuyer = (i, k, v) => setM({ ...m, buyers: m.buyers.map((b, j) => (j === i ? { ...b, [k]: v } : b)) });
-  const setChannel = (i, v) => setM({ ...m, channels: m.channels.map((c, j) => (j === i ? { ...c, why: v } : c)) });
   return (
-    <Box sx={{ display: "grid", gridTemplateColumns: "minmax(0, 1fr)", gap: 2, maxWidth: 900 }}>
-      <TextField {...f} minRows={4} label="How we sell" value={m.overview || ""} onChange={(e) => setM({ ...m, overview: e.target.value })} />
-      <TextField {...f} minRows={3} label="How the channels connect" value={m.connect || ""} onChange={(e) => setM({ ...m, connect: e.target.value })} />
-      {(m.buyers || []).map((b, i) => (
-        <Box key={b.key || i} sx={{ display: "grid", gridTemplateColumns: "minmax(0, 1fr)", gap: 1, p: 1.5, bgcolor: IOS.canvas, borderRadius: IOS.radius.cell }}>
-          <TextField {...f} multiline={false} label="Buyer" value={b.name} onChange={(e) => setBuyer(i, "name", e.target.value)} />
-          {[
-            ["who", "Who they are"],
-            ["cares", "What they care about"],
-            ["where", "Where to find them"],
-            ["offer", "The offer"],
-            ["how", "How we reach them"],
-            ["promise", "What we say (one line)"],
-            ...MESSAGE_FIELDS,
-          ].map(([k, l]) => (
-            <TextField key={k} {...f} label={l} value={b[k] || ""} onChange={(e) => setBuyer(i, k, e.target.value)} />
-          ))}
+    <Box sx={{ maxWidth: 860 }}>
+      <TextField {...f} label="The line" value={m.message.line || ""} onChange={(e) => setMsg("line", e.target.value)} />
+      <TextField {...f} label="Under the line" value={m.message.under || ""} onChange={(e) => setMsg("under", e.target.value)} />
+      <TextField {...f} label="How we sell" minRows={3} value={m.overview} onChange={(e) => setM({ ...m, overview: e.target.value })} />
+      {m.message.ways.map((w, i) => (
+        <Box key={w.key || i} sx={{ display: "grid", gridTemplateColumns: { xs: "1fr", md: "220px 1fr" }, gap: 1 }}>
+          <TextField {...f} multiline={false} label={`Way ${i + 1}`} value={w.name} onChange={(e) => setWay(i, "name", e.target.value)} />
+          <TextField {...f} label="What it is" value={w.what} onChange={(e) => setWay(i, "what", e.target.value)} />
         </Box>
       ))}
-      {(m.channels || []).map((c, i) => (
-        <TextField key={c.key || i} {...f} label={`${c.name}: why this channel`} value={c.why} onChange={(e) => setChannel(i, e.target.value)} />
-      ))}
-      <Box sx={{ display: "flex", gap: 1 }}>
-        <Button variant="contained" disableElevation onClick={save}>Save</Button>
+      <TextField {...f} label="The offer" value={m.message.offer || ""} onChange={(e) => setMsg("offer", e.target.value)} />
+      <TextField {...f} label="Words to use" value={m.message.use || ""} onChange={(e) => setMsg("use", e.target.value)} />
+      <TextField {...f} label="Words to avoid" value={m.message.avoid || ""} onChange={(e) => setMsg("avoid", e.target.value)} />
+      <Box sx={{ display: "flex", gap: 1, mt: 2 }}>
+        <Button variant="contained" disableElevation disabled={saving} onClick={save}>
+          Save
+        </Button>
         <Button onClick={onCancel}>Cancel</Button>
       </Box>
     </Box>
   );
 }
 
-/** The marketing playbook, written out for anyone on the team to read (and print). */
-export default function HqPlaybookRead({ reloadKey }) {
-  const navigate = useNavigate();
+/**
+ * The playbook on one page: the line, how we sell, the four ways to show it,
+ * the plays running now and the ones ready to turn on, and the week.
+ */
+export default function HqPlaybookRead() {
   const [data, setData] = useState(null);
   const [error, setError] = useState("");
   const [edit, setEdit] = useState(false);
+  const [busy, setBusy] = useState(null);
   const [key, setKey] = useState(0);
 
   useEffect(() => {
-    let off = false;
     api
       .get("/hq/playbook")
-      .then((res) => !off && setData(res.data))
-      .catch((err) => !off && setError(errorText(err, "Couldn't load the playbook")));
-    return () => {
-      off = true;
-    };
-  }, [reloadKey, key]);
+      .then((res) => {
+        setData(res.data);
+        setError("");
+      })
+      .catch((err) => setError(errorText(err, "Couldn't load the playbook")));
+  }, [key]);
+
+  const toggle = async (p) => {
+    const on = p.active === false;
+    if (on && !window.confirm(`Turn on "${p.title}"? It goes on This week from now. Set it up in Google Ads first if it's an ads play.`)) return;
+    setBusy(p._id);
+    try {
+      await api.patch(`/hq/playbook/plays/${p._id}`, { active: on });
+      invalidatePlays();
+      toast.success(on ? "Turned on. It's on This week now." : "Paused. It's off This week.");
+      setKey((k) => k + 1);
+    } catch (err) {
+      toast.error(errorText(err, "Couldn't change it"));
+    } finally {
+      setBusy(null);
+    }
+  };
 
   if (error) return <Alert severity="error">{error}</Alert>;
   if (!data) return <CircularProgress size={22} />;
-  const { meta } = data;
-  const plays = data.plays.filter((p) => p.active);
-
+  const { meta, plays } = data;
+  const msg = meta.message || {};
   if (edit) {
     return (
       <EditText
@@ -104,6 +186,9 @@ export default function HqPlaybookRead({ reloadKey }) {
       />
     );
   }
+  const running = plays.filter((p) => p.active !== false).sort(byChannel);
+  const ready = plays.filter((p) => p.active === false).sort(byChannel);
+  const [a, b] = meta.founders?.length ? meta.founders : ["Founder A", "Founder B"];
 
   return (
     <Box sx={{ maxWidth: 1000 }}>
@@ -117,82 +202,56 @@ export default function HqPlaybookRead({ reloadKey }) {
         </Button>
       </Box>
 
-
-      <H>How we sell</H>
-      <P>{meta.overview}</P>
-      <PlayAtAGlance />
-      <P>{meta.connect}</P>
-
-      <H sub="Group leaders first: the COO, VP of operations, regional director or owner of a group of 3 to 20 communities decides for every building. Department heads are still our champions inside a building and our way into its group. Executive directors and administrators run their own building once the group says yes. Each buyer has its own page under Strategy, with the campaigns that reach them.">Who we sell to</H>
-      <Box sx={{ display: "grid", gridTemplateColumns: { xs: "1fr", md: "repeat(3, 1fr)" }, gap: 1.5 }}>
-        {[...(meta.buyers || [])].sort((a, b) => (a.key === "operator" ? -1 : b.key === "operator" ? 1 : 0)).map((b) => {
-          const color = AUDIENCES[b.key]?.color || IOS.blue;
-          return (
-            <Box key={b.key} sx={{ p: 2, borderRadius: IOS.radius.card, bgcolor: IOS.surface, border: `1px solid ${IOS.hairline}`, borderTop: `4px solid ${color}`, breakInside: "avoid" }}>
-              <Typography sx={{ fontWeight: 700, fontSize: 17, color }}>{b.name}</Typography>
-              {[
-                ["Who", b.who],
-                ["They care about", b.cares],
-                ["Where they are", b.where],
-                ["The offer", b.offer],
-                ["How we reach them", b.how],
-              ].map(([k, v]) => (
-                <Box key={k} sx={{ mt: 1.25 }}>
-                  <Typography sx={{ fontSize: 12, fontWeight: 700, color: IOS.secondary, textTransform: "uppercase", letterSpacing: "0.04em" }}>{k}</Typography>
-                  <Typography sx={{ fontSize: 14.5, lineHeight: 1.55 }}>{v}</Typography>
-                </Box>
-              ))}
-              {PAGE_FOR[b.key] && (
-                <Button data-hq-chrome size="small" endIcon={<FiArrowRight />} onClick={() => navigate(`/hq/${PAGE_FOR[b.key]}`)} sx={{ mt: 1.5, px: 0 }}>
-                  See their campaigns
-                </Button>
-              )}
-            </Box>
-          );
-        })}
+      <Box sx={{ ...card, bgcolor: "#0F172A", color: "#fff", border: 0, p: { xs: 2.5, md: 3.5 } }}>
+        <Typography sx={{ fontSize: 12, fontWeight: 800, letterSpacing: "0.14em", textTransform: "uppercase", color: "#93C5FD" }}>The message</Typography>
+        <Typography sx={{ fontSize: { xs: 26, md: 34 }, fontWeight: 900, letterSpacing: "-0.03em", lineHeight: 1.1, mt: 1 }}>{msg.line}</Typography>
+        <Typography sx={{ fontSize: 15.5, color: "rgba(255,255,255,0.8)", mt: 1.5, maxWidth: 760, lineHeight: 1.55 }}>{msg.under}</Typography>
       </Box>
 
-      <H sub="Each buyer wants something different, so each hears their own message. Every post, email, call and video starts from this.">What we say to each buyer</H>
-      <Box sx={{ display: "grid", gridTemplateColumns: { xs: "1fr", md: "repeat(3, 1fr)" }, gap: 1.5 }}>
-        {(meta.buyers || []).map((b) => (
-          <Box key={b.key} sx={{ p: 2, borderRadius: IOS.radius.card, bgcolor: IOS.surface, border: `1px solid ${IOS.hairline}`, breakInside: "avoid" }}>
-            <Typography sx={{ fontWeight: 700, fontSize: 15, mb: 1, color: AUDIENCES[b.key]?.color || IOS.blue }}>{b.name}</Typography>
-            <BuyerMessage buyer={b} color={AUDIENCES[b.key]?.color || IOS.blue} />
+      <H>How we sell</H>
+      <Typography sx={{ fontSize: 15.5, lineHeight: 1.65, maxWidth: 860 }}>{meta.overview}</Typography>
+      {msg.offer && (
+        <Typography sx={{ fontSize: 15, lineHeight: 1.6, mt: 1, maxWidth: 860 }}>
+          <b>The offer:</b> {msg.offer}
+        </Typography>
+      )}
+
+      <H sub="Same message, four ways to show it. LinkedIn rotates them week by week; calls and emails use whichever fits.">Four ways to show it</H>
+      <Box sx={{ display: "grid", gridTemplateColumns: { xs: "1fr", sm: "repeat(2, 1fr)", md: "repeat(4, 1fr)" }, gap: 1.5 }}>
+        {(msg.ways || []).map((w, i) => (
+          <Box key={w.key || i} sx={card}>
+            <Typography sx={{ fontSize: 12, fontWeight: 700, color: IOS.blue }}>Week {i + 1}</Typography>
+            <Typography sx={{ fontWeight: 700, fontSize: 16 }}>{w.name}</Typography>
+            <Typography sx={{ fontSize: 14, color: IOS.secondary, mt: 0.5, lineHeight: 1.5 }}>{w.what}</Typography>
           </Box>
         ))}
       </Box>
 
-      <H sub="Step by step for each campaign type: what happens, what it unlocks, and which script to use.">How each flow runs</H>
-      <PlaybookFlows />
+      <H sub="What's on This week right now, channel by channel. Pause one and it comes off the list.">Plays running now ({running.length})</H>
+      <Box sx={{ display: "grid", gap: 1.5 }}>
+        {running.map((p) => (
+          <Play key={p._id} p={p} onToggle={toggle} busy={busy === p._id} />
+        ))}
+      </Box>
 
-      <H sub="What each channel is for, and the campaigns we run on it.">The channels</H>
-      {(meta.channels || []).map((c) => {
-        const list = plays.filter((p) => p.channel === c.key || (c.key === "blog" && p.channel === "search"));
-        return (
-          <Box key={c.key} sx={{ py: 2, borderBottom: `1px solid ${IOS.separator}`, breakInside: "avoid" }}>
-            <Typography sx={{ fontWeight: 700, fontSize: 17 }}>{c.name || CHANNEL_LABELS[c.key]}</Typography>
-            <Typography sx={{ fontSize: 15, color: IOS.secondary, mt: 0.25, maxWidth: 820 }}>{c.why}</Typography>
-            {list.map((p) => (
-              <Box key={p._id} sx={{ display: "flex", gap: 1, alignItems: "baseline", flexWrap: "wrap", mt: 1 }}>
-                <Typography sx={{ fontSize: 15, fontWeight: 600 }}>{p.title}</Typography>
-                {p.audience.map((a) => (AUDIENCES[a] ? <Tag key={a} color={AUDIENCES[a].color}>{AUDIENCES[a].short}</Tag> : null))}
-                <Typography sx={{ fontSize: 14, color: IOS.secondary, flexBasis: "100%" }}>
-                  {p.goal}
-                  {p.weeklyTarget ? ` Target: ${targetSentence(p)}.` : ""}
-                </Typography>
-              </Box>
+      {ready.length > 0 && (
+        <>
+          <H sub="Written and ready, not running. Each says when to turn it on and how to set it up.">Ready to turn on ({ready.length})</H>
+          <Box sx={{ display: "grid", gap: 1.5 }}>
+            {ready.map((p) => (
+              <Play key={p._id} p={p} onToggle={toggle} busy={busy === p._id} />
             ))}
           </Box>
-        );
-      })}
+        </>
+      )}
 
       <H sub={meta.note}>The week</H>
       <Box component="table" sx={{ width: "100%", borderCollapse: "collapse", "& td, & th": { borderBottom: `1px solid ${IOS.hairline}`, p: 1, textAlign: "left", verticalAlign: "top", fontSize: 14.5 }, "& th": { fontSize: 12.5, color: IOS.secondary } }}>
         <thead>
           <tr>
             <th style={{ width: 110 }}>Day</th>
-            <th>{meta.founders?.[0] || "Founder A"}</th>
-            <th>{meta.founders?.[1] || "Founder B"}</th>
+            <th>{a}</th>
+            <th>{b}</th>
           </tr>
         </thead>
         <tbody>
@@ -206,23 +265,18 @@ export default function HqPlaybookRead({ reloadKey }) {
         </tbody>
       </Box>
 
-      <H>Which buildings get which campaigns</H>
-      {(meta.tierRules || []).map((r) => (
-        <Box key={r.tier} sx={{ display: "grid", gridTemplateColumns: { xs: "1fr", md: "200px 1fr" }, gap: 1, py: 1, borderBottom: `1px solid ${IOS.hairline}` }}>
-          <Typography sx={{ fontWeight: 700, fontSize: 14.5 }}>{r.tier}</Typography>
-          <Typography sx={{ fontSize: 14.5 }}>{r.plays}</Typography>
+      <H>Words</H>
+      <Box sx={{ display: "grid", gridTemplateColumns: { xs: "1fr", md: "1fr 1fr" }, gap: 1.5 }}>
+        <Box sx={{ ...card, bgcolor: tint(IOS.green, 0.06) }}>
+          <Typography sx={{ fontWeight: 700, color: IOS.greenText }}>Use</Typography>
+          <Typography sx={{ fontSize: 14.5, mt: 0.5, lineHeight: 1.55 }}>{msg.use}</Typography>
         </Box>
-      ))}
-
-      <H sub="Each campaign's weekly target. The live scoreboard is under Strategy → Scoreboard & all campaigns.">How we keep score</H>
-      {plays
-        .filter((p) => p.weeklyTarget)
-        .map((p) => (
-          <Box key={p._id} sx={{ display: "flex", justifyContent: "space-between", gap: 2, py: 0.75, borderBottom: `1px solid ${IOS.hairline}` }}>
-            <Typography sx={{ fontSize: 14.5 }}>{p.title}</Typography>
-            <Typography sx={{ fontSize: 14.5, color: IOS.secondary, whiteSpace: "nowrap" }}>{targetText(p)}</Typography>
-          </Box>
-        ))}
+        <Box sx={{ ...card, bgcolor: tint(IOS.red, 0.05) }}>
+          <Typography sx={{ fontWeight: 700, color: IOS.redText }}>Avoid</Typography>
+          <Typography sx={{ fontSize: 14.5, mt: 0.5, lineHeight: 1.55 }}>{msg.avoid}</Typography>
+        </Box>
+      </Box>
+      <Typography sx={{ fontSize: 12.5, color: IOS.tertiary, mt: 3 }}>Channels: {CHANNEL_ORDER.map((c) => CHANNEL_LABELS[c]).join(" · ")}</Typography>
     </Box>
   );
 }

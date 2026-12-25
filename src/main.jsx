@@ -15,6 +15,8 @@ initializeAnalytics({
     analyticsDebug,
   id: import.meta.env.VITE_GA_MEASUREMENT_ID || "G-20LSFMFPL1",
   debug: analyticsDebug,
+  // Google Ads retargeting and conversions, public pages only (see analytics.js).
+  adsId: import.meta.env.VITE_GOOGLE_ADS_ID || "",
 });
 
 // /hq is WiserShifts' own command center: a separate app with its own

@@ -7,13 +7,13 @@ let pending = null;
 
 export const CHANNEL_LABELS = {
   calls: "Calls",
-  email: "Cold outreach email",
+  email: "Email follow-ups",
   linkedin: "LinkedIn",
   newsletter: "Klaviyo (content emails & sequences)",
   youtube: "YouTube",
   blog: "Blog & search",
   facebook: "Facebook",
-  search: "Search",
+  search: "Google Ads",
   other: "Other",
 };
 export const AUDIENCES = {

@@ -7,7 +7,6 @@ import { IOS, tint } from "../../theme/ios";
 import { Empty, RolePill, Section, Tag } from "./HqBits";
 import { PLAY_KINDS, errorText, localToday } from "./hqFormat";
 import FacilityDrawer from "./FacilityDrawer";
-import { ItemDialog } from "./HqContentPlan";
 import usePlaybookPlays, { AUDIENCES, CHANNEL_LABELS } from "./usePlaybookPlays";
 import { LogTouch } from "./LogTouch";
 
@@ -139,7 +138,7 @@ function TodoRow({ p, showAudience, onOpenFacility, onOpenContent, doneFor, setD
           {p.action}
         </Typography>
         {p.progress && <Progress {...p.progress} />}
-        {hasQueue && <ContentQueue p={p} onOpenContent={onOpenContent} onLogged={onLogged} />}
+        {hasQueue && onOpenContent && <ContentQueue p={p} onOpenContent={onOpenContent} onLogged={onLogged} />}
         {publishFor === p.key && <PublishBox item={p.item} onDone={onLogged} onCancel={() => setPublishFor(null)} />}
         {logFor === p.key && (
           <Box sx={{ mt: 1 }}>
@@ -165,7 +164,7 @@ function TodoRow({ p, showAudience, onOpenFacility, onOpenContent, doneFor, setD
             Open
           </Button>
         )}
-        {p.item && !hasQueue && (
+        {p.item && !hasQueue && onOpenContent && (
           <Button size="small" variant="outlined" startIcon={<FiEdit3 />} onClick={() => onOpenContent(p.item)} sx={{ borderRadius: IOS.radius.round }}>
             Open
           </Button>
@@ -210,7 +209,6 @@ export default function HqPlays({ reloadKey, onChanged, audiences = null, filter
   const [error, setError] = useState("");
   const [channel, setChannel] = useState("");
   const [openFacility, setOpenFacility] = useState(null);
-  const [openItem, setOpenItem] = useState(null);
   const [doneFor, setDoneFor] = useState(null);
   const [note, setNote] = useState("");
   const [key, setKey] = useState(0);
@@ -257,7 +255,6 @@ export default function HqPlays({ reloadKey, onChanged, audiences = null, filter
   const rowProps = {
     showAudience: !audiences,
     onOpenFacility: setOpenFacility,
-    onOpenContent: setOpenItem,
     doneFor,
     setDoneFor,
     note,
@@ -305,17 +302,6 @@ export default function HqPlays({ reloadKey, onChanged, audiences = null, filter
         )}
       </Box>
       <FacilityDrawer id={openFacility} onClose={() => setOpenFacility(null)} onChanged={onChanged} />
-      {openItem && (
-        <ItemDialog
-          item={openItem}
-          plays={playbookPlays}
-          onClose={() => setOpenItem(null)}
-          onSaved={() => {
-            setOpenItem(null);
-            setKey((x) => x + 1);
-          }}
-        />
-      )}
     </>
   );
 }

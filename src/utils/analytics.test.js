@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 import {
   getAnalyticsPageContext,
   getAnalyticsUrl,
+  adsAllowed,
   initializeAnalytics,
   isAnalyticsHost,
   trackEvent,
@@ -110,6 +111,7 @@ test("initialization, navigation and CTA events are queued once and tolerate tra
     const config = window.dataLayer.find((args) => args[0] === "config")[2];
     assert.equal(config.send_page_view, false);
     assert.equal(config.debug_mode, true);
+    assert.equal(config.allow_ad_personalization_signals, false); // no Ads ID: no ad signals
     trackPageView();
     trackPageView();
     assert.equal(events("page_view").length, 1);
@@ -184,4 +186,15 @@ test("role pages, the savings calculator and blog posts report their real path; 
   assert.equal(getAnalyticsPageContext("https://wisershifts.com/for/operators").page_area, "role_page");
   assert.equal(getAnalyticsPageContext("https://wisershifts.com/savings").page_area, "savings");
   assert.equal(getAnalyticsPageContext("https://wisershifts.com/savings/abc12345").page_area, "savings");
+});
+
+test("Google Ads runs only on the public site, and only with an Ads ID", () => {
+  assert.equal(adsAllowed("https://wisershifts.com/savings?utm_source=google", "AW-123456789"), true);
+  assert.equal(adsAllowed("https://www.wisershifts.com/", "AW-123456789"), true);
+  assert.equal(adsAllowed("https://wisershifts.com/savings", ""), false);
+  assert.equal(adsAllowed("https://wisershifts.com/savings", "G-123"), false);
+  assert.equal(adsAllowed("https://oak.wisershifts.com/", "AW-123456789"), false); // a workspace
+  assert.equal(adsAllowed("https://wisershifts.com/hq/week", "AW-123456789"), false);
+  assert.equal(adsAllowed("https://wisershifts.com/home", "AW-123456789"), false); // the app
+  assert.equal(adsAllowed("https://wisershifts.com/login", "AW-123456789"), false);
 });

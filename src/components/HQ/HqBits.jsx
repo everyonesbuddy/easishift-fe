@@ -87,3 +87,20 @@ export function NotConnected({ what, env }) {
     </Box>
   );
 }
+
+/** Tabs inside a page. */
+export function SubTabs({ tabs, value, onChange }) {
+  return (
+    <Box sx={{ display: "flex", gap: 0.5, mb: 2, borderBottom: `1px solid ${IOS.separator}`, overflowX: "auto" }}>
+      {tabs.map(([k, label]) => (
+        <ButtonBase
+          key={k}
+          onClick={() => onChange(k)}
+          sx={{ px: 1.5, py: 1, fontSize: 14.5, fontWeight: value === k ? 700 : 500, color: value === k ? IOS.ink : IOS.secondary, borderBottom: `2px solid ${value === k ? IOS.ink : "transparent"}`, mb: "-1px", whiteSpace: "nowrap" }}
+        >
+          {label}
+        </ButtonBase>
+      ))}
+    </Box>
+  );
+}

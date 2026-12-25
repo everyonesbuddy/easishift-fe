@@ -13,12 +13,15 @@ import {
 } from "@mui/material";
 import { useTheme } from "@mui/material/styles";
 import { Link, useNavigate } from "react-router-dom";
+import { INDUSTRIES } from "../Home/industryContent";
 import { useAuth } from "../../context/AuthContext";
 import { useState } from "react";
 import { MdLogout, MdMenu } from "react-icons/md";
 import {
   FiCalendar,
   FiChevronDown,
+  FiHeart,
+  FiShield,
   FiClock,
   FiLink,
   FiMessageCircle,
@@ -27,6 +30,8 @@ import {
 } from "react-icons/fi";
 import logo from "../../assets/logos/wiserShifts-logo-light.svg";
 import { getRoleDisplayName } from "../../constants/industryRoles";
+
+const INDUSTRY_ICONS = { care: FiHeart, safety: FiShield, teams: FiUsers };
 
 export default function Navbar({ onMobileOpen }) {
   const { user, logout, roles, publicBranding, session, tenant } = useAuth();
@@ -41,9 +46,9 @@ export default function Navbar({ onMobileOpen }) {
     navigate("/");
   };
 
-  // Who it's for (one page per buyer), then features. No industry pages here:
-  // it's scheduling for any shift-based team.
+  // Industries, then who it's for (one page per buyer), then features.
   const featureLinks = [
+    ...INDUSTRIES.map((i) => ({ label: i.label, to: i.to, icon: INDUSTRY_ICONS[i.key] })),
     { label: "For schedulers", to: "/for/schedulers", icon: FiCalendar },
     { label: "For directors and administrators", to: "/for/directors", icon: FiUsers },
     { label: "For regional operators", to: "/for/operators", icon: FiTrendingUp },
@@ -174,13 +179,13 @@ export default function Navbar({ onMobileOpen }) {
                       fontWeight: 700,
                     }}
                   >
-                    Features
+                    Solutions
                   </Button>
                   <Menu
                     anchorEl={featuresAnchor}
                     open={Boolean(featuresAnchor)}
                     onClose={() => setFeaturesAnchor(null)}
-                    MenuListProps={{ "aria-label": "Feature pages" }}
+                    MenuListProps={{ "aria-label": "Industries, roles and features" }}
                     slotProps={{
                       paper: { sx: { mt: 1, minWidth: 220, borderRadius: 2 } },
                     }}

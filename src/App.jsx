@@ -11,6 +11,7 @@ import PricingPage from "./components/Home/PricingPage";
 import RolePage from "./components/Home/RolePage";
 import SeniorLivingPage from "./components/Home/SeniorLivingPage";
 import PublicSafetyPage from "./components/Home/PublicSafetyPage";
+import ShiftTeamsPage from "./components/Home/ShiftTeamsPage";
 import BlogIndex from "./components/Blog/BlogIndex";
 import BlogPost from "./components/Blog/BlogPost";
 import TermsAndConditions from "./components/Home/TermsAndConditions";
@@ -147,6 +148,7 @@ export default function App() {
             <Route path="/for/:role" element={<RolePage />} />
             <Route path="/senior-living" element={<SeniorLivingPage />} />
             <Route path="/public-safety" element={<PublicSafetyPage />} />
+            <Route path="/shift-teams" element={<ShiftTeamsPage />} />
             <Route path="/blog" element={<BlogIndex />} />
             <Route path="/blog/:slug" element={<BlogPost />} />
             <Route

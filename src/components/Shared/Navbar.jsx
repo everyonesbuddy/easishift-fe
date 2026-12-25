@@ -20,9 +20,7 @@ import {
   FiCalendar,
   FiChevronDown,
   FiClock,
-  FiHeart,
   FiLink,
-  FiShield,
   FiMessageCircle,
   FiTrendingUp,
   FiUsers,
@@ -43,10 +41,9 @@ export default function Navbar({ onMobileOpen }) {
     navigate("/");
   };
 
-  // Industries first, then who it's for (one page per buyer), then features.
+  // Who it's for (one page per buyer), then features. No industry pages here:
+  // it's scheduling for any shift-based team.
   const featureLinks = [
-    { label: "Senior care & group homes", to: "/senior-living", icon: FiHeart },
-    { label: "Police & public safety", to: "/public-safety", icon: FiShield },
     { label: "For schedulers", to: "/for/schedulers", icon: FiCalendar },
     { label: "For directors and administrators", to: "/for/directors", icon: FiUsers },
     { label: "For regional operators", to: "/for/operators", icon: FiTrendingUp },
@@ -204,14 +201,14 @@ export default function Navbar({ onMobileOpen }) {
                   </Menu>
                   <Button
                     component={Link}
-                    to="/calculators"
+                    to="/savings"
                     sx={{
                       color: "#111827",
                       textTransform: "none",
                       fontWeight: 700,
                     }}
                   >
-                    Calculators
+                    Savings calculator
                   </Button>
                   <Button
                     component={Link}
@@ -277,10 +274,10 @@ export default function Navbar({ onMobileOpen }) {
                   >
                     <MenuItem
                       component={Link}
-                      to="/calculators"
+                      to="/savings"
                       onClick={closePublicMenus}
                     >
-                      Calculators
+                      Savings calculator
                     </MenuItem>
                     <MenuItem
                       component={Link}

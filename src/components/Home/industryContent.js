@@ -7,43 +7,6 @@ export const INK = "#111827";
 export const MUTED = "#667085";
 export const NAVBAR_HEIGHT = 80;
 
-export const INDUSTRY_TABS = [
-  {
-    key: "care",
-    label: "Senior care & group homes",
-    people: "aides, nurses and caregivers",
-    points: [
-      "Say how many aides and nurses each shift needs. Every new week starts from it.",
-      "Someone calls out at 5 AM? Text the open shift to everyone who can take it.",
-      "See staff hours per resident against your budget.",
-    ],
-    link: { label: "See WiserShifts for senior care", to: "/senior-living" },
-  },
-  {
-    key: "police",
-    label: "Police & public safety",
-    people: "officers, sergeants and dispatchers",
-    points: [
-      "Run your shift bid in seniority order. When it's done, the roster builds itself.",
-      "Post overtime with the right code, and have a supervisor approve who picks it up.",
-      "Move an officer to a special assignment, and put their regular shifts back when it ends.",
-    ],
-    link: { label: "See WiserShifts for public safety", to: "/public-safety" },
-  },
-  {
-    key: "other",
-    label: "Other shift teams",
-    people: "guards, dispatchers, front desk, warehouse and more",
-    points: [
-      "Name your own roles and shift times. Nothing is set up for someone else's job.",
-      "Everyone sees their shifts on their phone.",
-      "Swaps and time off come to you to approve in one tap.",
-    ],
-    note: "Pick \u201cOther\u201d when you set up, and make it fit your team.",
-    link: { label: "Start free", to: "/signup-tenant" },
-  },
-];
-
 export const HOW_IT_WORKS = [
   {
     title: "Say what you need",
@@ -110,8 +73,12 @@ export const TOGGLES = [
 
 export const HOME_FAQ = [
   {
-    q: "Is WiserShifts just for healthcare?",
-    a: "No. It's for any team that works in shifts. Senior care and police have their own setup. Everyone else picks \u201cOther\u201d and sets their own roles and shift times.",
+    q: "How does it cut agency and overtime spend?",
+    a: "Open shifts go to your own people first, by text, starting with those who are free and won't go into overtime. You see who's close to 40 hours before you schedule them. A staffing agency only gets the shifts your team can't cover.",
+  },
+  {
+    q: "What kinds of teams use WiserShifts?",
+    a: "Any team that works in shifts. You set your own roles and shift times, and turn on only the tools you need.",
   },
   {
     q: "Do my people need an app or a password?",
@@ -127,7 +94,7 @@ export const HOME_FAQ = [
   },
   {
     q: "Is WiserShifts a staffing agency?",
-    a: "No. It's software for your own team. We don't supply workers.",
+    a: "No. It's software for your own team. It helps you rely on staffing agencies less, and we don't supply workers.",
   },
   {
     q: "What does it cost?",

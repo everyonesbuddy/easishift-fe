@@ -10,7 +10,7 @@ const CAMPAIGN_PARAMETERS = [
 const PUBLIC_PATHS = new Set([
   "/",
   "/pricing",
-  "/calculators",
+  "/savings",
   "/contact",
   "/integrations",
   "/login",
@@ -19,18 +19,13 @@ const PUBLIC_PATHS = new Set([
   "/privacy-policy",
   "/text-messages",
   "/eula",
-  "/calculators/call-out-cost-calculator",
-  "/calculators/overtime-cost-calculator",
-  "/calculators/time-clock-accuracy-calculator",
-  "/calculators/hours-per-resident-day-calculator",
-  "/calculators/schedule-coverage-calculator",
   "/for/schedulers",
   "/for/directors",
   "/for/operators",
   "/blog",
 ]);
 // Public pages with a slug (marketing pages report their real path; app pages report "/portal").
-const PUBLIC_PATTERNS = [/^\/features\/[a-z0-9-]+$/, /^\/blog\/[a-z0-9-]+$/];
+const PUBLIC_PATTERNS = [/^\/features\/[a-z0-9-]+$/, /^\/blog\/[a-z0-9-]+$/, /^\/savings\/[A-Za-z0-9_-]+$/];
 const isPublicPath = (path) => PUBLIC_PATHS.has(path) || PUBLIC_PATTERNS.some((re) => re.test(path));
 const PAGE_AREAS = {
   "/": "home",
@@ -94,8 +89,8 @@ export function getAnalyticsPageContext(value) {
       PAGE_AREAS[path] ||
       (path.startsWith("/features/")
         ? "features"
-        : path.startsWith("/calculators/")
-          ? "calculators"
+        : path.startsWith("/savings/")
+          ? "savings"
           : path.startsWith("/for/")
             ? "role_page"
             : path === "/blog" || path.startsWith("/blog/")

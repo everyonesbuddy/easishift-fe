@@ -6,13 +6,8 @@ import TodayPage from "./components/StaffPortal/Today/TodayPage";
 import HomeRedirect from "./components/StaffPortal/Today/HomeRedirect";
 import SignupTenant from "./components/Auth/SignupTenant";
 import Home from "./components/Home/Home";
+import SavingsCalculator from "./components/Home/SavingsCalculator";
 import PricingPage from "./components/Home/PricingPage";
-import Calculators from "./components/Home/Calculators";
-import CallOutCostCalculator from "./components/Home/CallOutCostCalculator";
-import OvertimeCostCalculator from "./components/Home/OvertimeCostCalculator";
-import TimeClockAccuracyCalculator from "./components/Home/TimeClockAccuracyCalculator";
-import HoursPerResidentDayCalculator from "./components/Home/HoursPerResidentDayCalculator";
-import ScheduleCoverageCalculator from "./components/Home/ScheduleCoverageCalculator";
 import RolePage from "./components/Home/RolePage";
 import SeniorLivingPage from "./components/Home/SeniorLivingPage";
 import PublicSafetyPage from "./components/Home/PublicSafetyPage";
@@ -129,27 +124,13 @@ export default function App() {
               }
             />
             <Route path="/pricing" element={<PricingPage />} />
-            <Route path="/calculators" element={<Calculators />} />
-            <Route
-              path="/turnover-roi-calculator"
-              element={<Navigate to="/calculators" replace />}
-            />
-            <Route
-              path="/cost-leak-calculator"
-              element={<Navigate to="/calculators" replace />}
-            />
-            <Route
-              path="/calculators/call-out-cost-calculator"
-              element={<CallOutCostCalculator />}
-            />
-            <Route
-              path="/calculators/overtime-cost-calculator"
-              element={<OvertimeCostCalculator />}
-            />
-            <Route
-              path="/calculators/time-clock-accuracy-calculator"
-              element={<TimeClockAccuracyCalculator />}
-            />
+            {/* One calculator. The old ones (and their links in emails and posts) land on it. */}
+            <Route path="/savings" element={<SavingsCalculator />} />
+            <Route path="/savings/:code" element={<SavingsCalculator />} />
+            <Route path="/calculators" element={<Navigate to="/savings" replace />} />
+            <Route path="/calculators/*" element={<Navigate to="/savings" replace />} />
+            <Route path="/turnover-roi-calculator" element={<Navigate to="/savings" replace />} />
+            <Route path="/cost-leak-calculator" element={<Navigate to="/savings" replace />} />
             <Route
               path="/terms-and-conditions"
               element={<TermsAndConditions />}
@@ -168,14 +149,6 @@ export default function App() {
             <Route path="/public-safety" element={<PublicSafetyPage />} />
             <Route path="/blog" element={<BlogIndex />} />
             <Route path="/blog/:slug" element={<BlogPost />} />
-            <Route
-              path="/calculators/hours-per-resident-day-calculator"
-              element={<HoursPerResidentDayCalculator />}
-            />
-            <Route
-              path="/calculators/schedule-coverage-calculator"
-              element={<ScheduleCoverageCalculator />}
-            />
             <Route
               path="/login"
               element={user ? <Navigate to="/home" replace /> : <Login />}

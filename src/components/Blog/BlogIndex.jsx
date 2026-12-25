@@ -3,7 +3,7 @@ import { Box, ButtonBase, Chip, CircularProgress, Container, Typography } from "
 import { Link as RouterLink, useSearchParams } from "react-router-dom";
 import api from "../../config/api";
 import Footer from "../Shared/Footer";
-import { usePageMetadata } from "../Home/calculatorUtils";
+import { usePageMetadata } from "../../utils/pageMetadata";
 import EmailCapture from "../Home/EmailCapture";
 import { AUDIENCES, postDate } from "./blogFormat";
 

@@ -41,7 +41,7 @@ const HEARD = [
   ["facebook", "Facebook group"],
   ["email", "An email from us"],
   ["colleague", "A colleague"],
-  ["calculator", "One of the calculators"],
+  ["calculator", "The savings calculator"],
   ["conference", "A conference or event"],
   ["other", "Somewhere else"],
 ];

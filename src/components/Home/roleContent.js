@@ -33,11 +33,11 @@ export const ROLES = [
     tab: "COOs and regional leaders",
     tabShort: "Group leaders",
     eyebrow: "For COOs, VPs of operations and regional directors",
-    title: "Every community on one screen, before Monday's meeting.",
+    title: "Every location on one screen, before Monday's meeting.",
     subtitle:
-      "Coverage, overtime coming, staff hours per resident per day against target and labor cost for every building you run, worst first. One login, one invoice, and your own staff shared across buildings before anyone calls an agency.",
+      "Coverage, overtime coming, staffing against target and labor cost for every location you run, worst first. One login, one invoice, and your own people shared across locations before anyone calls a staffing agency.",
     points: [
-      { icon: FiGrid, title: "The group overview", text: "Every community's day, overtime coming, staffing against target and next week's schedule, with a short list of what needs you." },
+      { icon: FiGrid, title: "The group overview", text: "Every location's day, overtime coming, staffing against target and next week's schedule, with a short list of what needs you." },
       { icon: FiShare2, title: "A float pool across your buildings", text: "Open shifts go to staff at sister communities who said they'll float, with hours counted across every building so nobody tips into overtime." },
       { icon: FiClock, title: "Overtime no single building can see", text: "Someone at 32 hours in one building and 16 in another is flagged before payroll, not after." },
       { icon: FiMail, title: "One Monday email for the whole group", text: "Every community's week in one email to you and your leadership team. Each administrator still gets their own." },
@@ -45,7 +45,7 @@ export const ROLES = [
       { icon: FiCreditCard, title: "One login, one invoice", text: "Open any community you cover without signing out. Priced per community, less the more you run." },
     ],
     mocks: ["group", "float"],
-    calculator: { label: "Overtime cost calculator", to: "/calculators/overtime-cost-calculator" },
+    calculator: { label: "Savings calculator", to: "/savings" },
     primary: "demo",
     note: "Each community keeps its own schedule, staff and administrator. Book a demo and we'll set your group up with you.",
   },
@@ -64,17 +64,17 @@ export const ROLES = [
       { icon: FiShuffle, title: "Swaps without the group text", text: "Your staff ask to swap or pick up a shift from their link. You approve it in one tap." },
     ],
     mocks: ["week"],
-    calculator: { label: "Call-out cost calculator", to: "/calculators/call-out-cost-calculator" },
+    calculator: { label: "Savings calculator", to: "/savings" },
     primary: "start",
   },
   {
     slug: "directors",
     tab: "Directors and administrators",
     tabShort: "Directors & admins",
-    eyebrow: "For directors of nursing, program directors and administrators",
+    eyebrow: "For directors, managers and administrators",
     title: "Catch overtime and open shifts before payroll does.",
     subtitle:
-      "Your building's labor at a glance: staff hours per resident per day against budget, overtime coming, call-outs by shift, certifications about to expire, and who's showing signs of burning out.",
+      "Your location's labor at a glance: staffing against budget, overtime coming, call-outs by shift, certifications about to expire, and who's showing signs of burning out.",
     points: [
       { icon: FiClock, title: "Overtime before payroll", text: "See who's heading past 40 hours and on which day. Fix moves a shift to someone on your team with room." },
       { icon: FiTarget, title: "Staff hours per resident per day vs budget", text: "Staffed hours against your target, with the math written out and how much of a gap is open shifts." },
@@ -82,7 +82,7 @@ export const ROLES = [
       { icon: FiHeart, title: "Who to check in with", text: "Repeated call-outs, overtime streaks and hours dropping off: the early signs someone may leave." },
     ],
     mocks: ["overtime", "budget"],
-    calculator: { label: "Staff hours per resident per day calculator", to: "/calculators/hours-per-resident-day-calculator" },
+    calculator: { label: "Savings calculator", to: "/savings" },
     primary: "start",
   },
 ];
@@ -104,11 +104,11 @@ export const FAQ = [
   },
   {
     q: "What does it cost?",
-    a: "Paid plans are priced per community, and groups pay less per community from 3 buildings, on one invoice. A single community can start free with one scheduler and up to 15 staff, and try paid features free for 14 days.",
+    a: "Paid plans are priced per location, and groups pay less per location from 3 locations, on one invoice. A single location can start free with one scheduler and up to 15 staff, and try paid features free for 14 days.",
   },
   {
-    q: "Is WiserShifts only for senior living?",
-    a: "No. It's built for any team that covers shifts around the clock: senior living and nursing homes, group homes and IDD residences, behavioral health residential programs and hospice houses. Setup starts you with typical roles and shifts for your type of care, and you change them to match yours.",
+    q: "What kinds of teams use WiserShifts?",
+    a: "Any team that works in shifts. Setup starts you with typical roles and shift times, and you change them to match yours.",
   },
   {
     q: "Do our staff need an account or an app?",

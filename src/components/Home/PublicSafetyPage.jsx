@@ -1,11 +1,16 @@
 import { Box, Container, Typography } from "@mui/material";
 import Footer from "../Shared/Footer";
 import { BLUE, INK, MUTED, PUBLIC_SAFETY } from "./industryContent";
-import { CheckLine, ClosingCta, CtaButtons, Section, SectionTitle } from "./MarketingParts";
+import { CheckLine, ClosingCta, CtaButtons, SavingsBand, Section, SectionTitle } from "./MarketingParts";
+import { usePageMetadata } from "../../utils/pageMetadata";
 
 const page = PUBLIC_SAFETY;
 
 export default function PublicSafetyPage() {
+  usePageMetadata(
+    "Police shift bidding, rosters and overtime | WiserShifts",
+    "Shift bids by seniority, a roster that builds itself, minimum staffing by watch and overtime with your own codes. See overtime spend coming before it's paid.",
+  );
   return (
     <>
       <Box sx={{ bgcolor: "#fff", overflow: "hidden" }}>
@@ -46,6 +51,11 @@ export default function PublicSafetyPage() {
             ))}
           </Box>
         </Section>
+
+        <SavingsBand
+          title="What could your department save on overtime spend?"
+          text="Overtime filled fairly by your own officers, with minimum staffing visible before the watch starts. Run the numbers with your headcount and overtime share."
+        />
 
         <Section sx={{ bgcolor: "#F8FAFC" }}>
           <Box sx={{ maxWidth: 720, mx: "auto" }}>

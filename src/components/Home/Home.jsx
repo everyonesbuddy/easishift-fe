@@ -16,6 +16,7 @@ import { DEMO_URL, NOT_AN_AGENCY } from "./roleContent";
 import {
   BLUE,
   EVERYDAY,
+  INDUSTRIES,
   HOME_FAQ,
   HOW_IT_WORKS,
   INK,
@@ -206,6 +207,31 @@ export default function Home() {
             <Button component={RouterLink} to="/savings" endIcon={<FiArrowRight />} sx={{ textTransform: "none", fontWeight: 800, color: BLUE, fontSize: "1rem" }}>
               See what your team could save
             </Button>
+          </Box>
+        </Section>
+
+        <Section id="industries">
+          <SectionTitle
+            eyebrow="Industries"
+            title="Built for teams that work in shifts."
+            subtitle="Same message for all of them: less spent on agencies and overtime, and schedules your people can live with. Each industry gets the tools it needs."
+          />
+          <Box sx={{ display: "grid", gridTemplateColumns: { xs: "1fr", md: "repeat(3, 1fr)" }, gap: 2.5 }}>
+            {INDUSTRIES.map((i) => (
+              <Box
+                key={i.key}
+                component={RouterLink}
+                to={i.to}
+                sx={{ p: 3.5, borderRadius: "20px", bgcolor: "#fff", border: "1px solid #EAECF0", textDecoration: "none", display: "flex", flexDirection: "column", transition: "border-color .15s, box-shadow .15s", "&:hover": { borderColor: BLUE, boxShadow: "0 10px 30px rgba(15,23,42,0.08)" } }}
+              >
+                <Typography sx={{ fontWeight: 900, color: INK, fontSize: "1.2rem", mb: 1 }}>{i.title}</Typography>
+                <Typography sx={{ color: MUTED, lineHeight: 1.6, flex: 1 }}>{i.text}</Typography>
+                <Typography sx={{ color: "#98A2B3", fontSize: "0.85rem", lineHeight: 1.5, mt: 2 }}>{i.examples}</Typography>
+                <Typography sx={{ color: BLUE, fontWeight: 800, mt: 2, display: "flex", alignItems: "center", gap: 0.5 }}>
+                  See how it works <FiArrowRight />
+                </Typography>
+              </Box>
+            ))}
           </Box>
         </Section>
 

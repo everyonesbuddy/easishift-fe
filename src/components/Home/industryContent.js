@@ -1,6 +1,7 @@
 // Plain-language copy for the general homepage and the industry pages.
-// Rule of thumb: short words, short sentences, no industry jargon on the
-// homepage. Each industry's own words live on its own tab and page.
+// Rule of thumb: short words, short sentences. The homepage leads with the
+// one message (cut agency and overtime spend, happier staff) for any shift
+// team; each industry gets its own words on its own page.
 
 export const BLUE = "#2563EB";
 export const INK = "#111827";
@@ -102,11 +103,56 @@ export const HOME_FAQ = [
   },
 ];
 
+// The industries section: on the homepage, in the menu, one page each.
+export const INDUSTRIES = [
+  {
+    key: "care",
+    label: "Senior care & group homes",
+    to: "/senior-living",
+    title: "Senior living, nursing and group homes",
+    text: "Call-outs go to your own aides and nurses first, not the agency. See staffing against target and overtime across every building.",
+    examples: "Senior living · skilled nursing · group homes and IDD · behavioral health · hospice houses",
+  },
+  {
+    key: "safety",
+    label: "Police & public safety",
+    to: "/public-safety",
+    title: "Police and public safety",
+    text: "Shift bids by seniority, a roster that builds itself, minimum staffing by watch, and overtime with your own codes.",
+    examples: "Police departments · sheriff's offices · corrections · 911 and dispatch",
+  },
+  {
+    key: "teams",
+    label: "Security, warehouses & other shift teams",
+    to: "/shift-teams",
+    title: "Every other team that works in shifts",
+    text: "Your roles, your shift times, the tools you need. Open shifts go to your own people first, so you lean on temps and overtime less.",
+    examples: "Security · manufacturing and warehouses · hospitality and events · facilities and maintenance · home care",
+  },
+];
+
+// The page for every other shift team (security, warehouses and the rest).
+export const SHIFT_TEAMS = {
+  eyebrow: "For any team that works in shifts",
+  title: "Your shifts, covered by your own people.",
+  subtitle:
+    "Security, manufacturing, warehouses, hospitality, facilities: if your team works shifts, WiserShifts fits. Set your own roles and shift times, text open shifts to your own people first, and lean on temps and overtime less.",
+  examples: ["Security officers", "Manufacturing", "Warehouses and distribution", "Hospitality and events", "Facilities and maintenance", "Home care"],
+  points: [
+    { title: "Your roles, your shifts", text: "Guards, leads, pickers, operators, techs: name your own roles and shift times. Days, nights, 12s or rotating." },
+    { title: "Open shifts to your own team first", text: "When someone calls out, the shift is texted to people who are free and won't go into overtime. The first yes gets it." },
+    { title: "Temps as the last call", text: "A staffing agency or temp only gets the shifts your own team can't cover." },
+    { title: "Overtime you see coming", text: "See who's close to 40 hours before you schedule them, not on payday." },
+    { title: "Every site on one screen", text: "Each site or client location keeps its own schedule. You see coverage across all of them and share people between sites." },
+    { title: "A time clock and hours to payroll", text: "People clock in on their phone. Export hours to Gusto, QuickBooks or Rippling." },
+  ],
+};
+
 export const PUBLIC_SAFETY = {
   eyebrow: "For police and public safety",
   title: "Bids, rosters and overtime in one place.",
   subtitle:
-    "WiserShifts runs your shift bid by seniority, builds the roster from it, and handles the changes that come every day: overtime, trades, time off and special assignments.",
+    "WiserShifts runs your shift bid by seniority, builds the roster from it, and handles the changes that come every day: overtime, trades, time off and special assignments. You see overtime spend coming before it's paid.",
   features: [
     { title: "Shift bids by seniority", text: "Officers pick in order: by seniority date, rank or badge number. Each one gets a text when it's their turn." },
     { title: "A roster that builds itself", text: "Publish the bid and every officer's shifts are placed for the whole period, watch by watch." },

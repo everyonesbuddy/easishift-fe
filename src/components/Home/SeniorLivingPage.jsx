@@ -42,6 +42,8 @@ import Footer from "../Shared/Footer";
 import RoleShowcase from "./RoleShowcase";
 import { DEMO_URL, FAQ, NOT_AN_AGENCY } from "./roleContent";
 import { FloatMock, GroupOverviewMock } from "./ProductMocks";
+import { SavingsBand } from "./MarketingParts";
+import { usePageMetadata } from "../../utils/pageMetadata";
 
 const NAVBAR_HEIGHT = 80;
 
@@ -216,6 +218,10 @@ const Feature = ({ icon, title, text, tag }) => (
 );
 
 export default function SeniorLivingPage() {
+  usePageMetadata(
+    "Senior living and nursing home scheduling: cut agency and overtime spend | WiserShifts",
+    "Scheduling for groups of 2 to 20 senior living and skilled nursing communities. Call-outs go to your own staff first, so you spend less on agency and overtime.",
+  );
   const navigate = useNavigate();
 
   return (
@@ -300,7 +306,7 @@ export default function SeniorLivingPage() {
                     },
                   }}
                 >
-                  Every building's staffing, on one screen.
+                  Fewer agency shifts. Every building on one screen.
                 </Typography>
                 <Typography
                   sx={{
@@ -311,11 +317,11 @@ export default function SeniorLivingPage() {
                     mt: 3,
                   }}
                 >
-                  Scheduling and labor for groups running 2 to 20 senior living
-                  and skilled nursing communities. Each building runs its own
-                  week; you see coverage, overtime and staffing against target
-                  across all of them, share staff between buildings, and pay one
-                  invoice.
+                  Scheduling for groups running 2 to 20 senior living and skilled
+                  nursing communities. Call-outs go to your own aides and nurses
+                  first, you see coverage, overtime and staffing against target
+                  across every building, share staff between buildings before
+                  you call an agency, and pay one invoice.
                 </Typography>
                 <Stack
                   direction={{ xs: "column", sm: "row" }}
@@ -582,6 +588,8 @@ export default function SeniorLivingPage() {
             </Box>
             <RoleShowcase />
           </Section>
+
+          <SavingsBand text="Five numbers: staff, hourly pay, overtime and agency hours a week. See what moves to your own aides and nurses, and what each building keeps." />
 
           <Section sx={{ pt: 0 }}>
             <SectionTitle

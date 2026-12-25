@@ -1,5 +1,5 @@
 import { Box, Button, Container, Stack, Typography } from "@mui/material";
-import { useNavigate } from "react-router-dom";
+import { Link as RouterLink, useNavigate } from "react-router-dom";
 import { FiArrowRight, FiCheck } from "react-icons/fi";
 import { DEMO_URL } from "./roleContent";
 import { BLUE, INK, MUTED, NAVBAR_HEIGHT } from "./industryContent";
@@ -164,6 +164,50 @@ export function ClosingCta({ title, text }) {
           </Typography>
         </Box>
         <CtaButtons />
+      </Box>
+    </Section>
+  );
+}
+
+/**
+ * The savings band on each industry page: the same message and the same
+ * calculator, in that industry's words.
+ */
+export function SavingsBand({ title = "What could you save on agency and overtime spend?", text }) {
+  return (
+    <Section sx={{ py: { xs: 5, md: 6 } }}>
+      <Box
+        sx={{
+          borderRadius: { xs: "22px", md: "28px" },
+          bgcolor: "#ECFDF3",
+          border: "1px solid #ABEFC6",
+          px: { xs: 3, md: 5 },
+          py: { xs: 3.5, md: 4 },
+          display: "grid",
+          gridTemplateColumns: { xs: "1fr", md: "1fr auto" },
+          gap: 3,
+          alignItems: "center",
+        }}
+      >
+        <Box>
+          <Typography sx={{ color: "#067647", fontWeight: 800, fontSize: "0.78rem", letterSpacing: "0.14em", textTransform: "uppercase" }}>
+            Cut agency and overtime spend. Happier staff.
+          </Typography>
+          <Typography component="h2" sx={{ color: INK, fontWeight: 900, letterSpacing: "-0.03em", fontSize: { xs: "1.5rem", md: "1.9rem" }, mt: 1 }}>
+            {title}
+          </Typography>
+          {text && <Typography sx={{ color: "#05603A", mt: 1, lineHeight: 1.6, maxWidth: 640 }}>{text}</Typography>}
+        </Box>
+        <Button
+          component={RouterLink}
+          to="/savings"
+          variant="contained"
+          disableElevation
+          endIcon={<FiArrowRight />}
+          sx={{ minHeight: 50, px: 3, borderRadius: "12px", bgcolor: "#067647", fontWeight: 800, textTransform: "none", whiteSpace: "nowrap", "&:hover": { bgcolor: "#05603A" } }}
+        >
+          Get your savings snapshot
+        </Button>
       </Box>
     </Section>
   );

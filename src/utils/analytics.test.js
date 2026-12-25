@@ -164,11 +164,12 @@ test("initialization, navigation and CTA events are queued once and tolerate tra
   }
 });
 
-test("role pages, new calculators and blog posts report their real path; HQ stays private", () => {
+test("role pages, the savings calculator and blog posts report their real path; HQ stays private", () => {
   for (const path of [
     "/for/schedulers",
     "/for/directors",
-    "/calculators/hours-per-resident-day-calculator",
+    "/savings",
+    "/savings/abc12345",
     "/blog",
     "/blog/how-to-cut-overtime",
   ]) {
@@ -181,4 +182,6 @@ test("role pages, new calculators and blog posts report their real path; HQ stay
   assert.equal(getAnalyticsUrl("https://wisershifts.com/for/anything-else"), "https://wisershifts.com/portal");
   assert.equal(getAnalyticsPageContext("https://wisershifts.com/blog/x").page_area, "blog");
   assert.equal(getAnalyticsPageContext("https://wisershifts.com/for/operators").page_area, "role_page");
+  assert.equal(getAnalyticsPageContext("https://wisershifts.com/savings").page_area, "savings");
+  assert.equal(getAnalyticsPageContext("https://wisershifts.com/savings/abc12345").page_area, "savings");
 });

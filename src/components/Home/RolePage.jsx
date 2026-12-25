@@ -2,7 +2,7 @@ import { Box, Button, Container, Stack, Typography } from "@mui/material";
 import { FiArrowRight, FiCalendar, FiPercent } from "react-icons/fi";
 import { Link as RouterLink, Navigate, useNavigate, useParams } from "react-router-dom";
 import Footer from "../Shared/Footer";
-import { usePageMetadata } from "./calculatorUtils";
+import { usePageMetadata } from "../../utils/pageMetadata";
 import RoleMocks from "./RoleMocks";
 import { DEMO_URL, FAQ, NOT_AN_AGENCY, ROLES, roleBySlug } from "./roleContent";
 
@@ -156,8 +156,8 @@ export default function RolePage() {
                 <FiPercent size={20} />
               </Box>
               <Box>
-                <Typography sx={{ fontWeight: 900, fontSize: { xs: "1.2rem", md: "1.4rem" }, color: "#111827" }}>Try the {role.calculator.label.toLowerCase()}</Typography>
-                <Typography sx={{ color: "#667085", mt: 0.25 }}>Your own numbers, with the math shown. No sign-up needed.</Typography>
+                <Typography sx={{ fontWeight: 900, fontSize: { xs: "1.2rem", md: "1.4rem" }, color: "#111827" }}>What could you save on agency and overtime spend?</Typography>
+                <Typography sx={{ color: "#667085", mt: 0.25 }}>Five numbers, one minute. The math is shown. No sign-up needed.</Typography>
               </Box>
             </Box>
             <Button

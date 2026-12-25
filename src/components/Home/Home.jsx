@@ -1,4 +1,3 @@
-import { useState } from "react";
 import { Box, Button, Container, Typography } from "@mui/material";
 import { Link as RouterLink } from "react-router-dom";
 import {
@@ -12,20 +11,20 @@ import {
 } from "react-icons/fi";
 
 import Footer from "../Shared/Footer";
-import { NOT_AN_AGENCY } from "./roleContent";
+import { estimate } from "../../utils/savings";
+import { DEMO_URL, NOT_AN_AGENCY } from "./roleContent";
 import {
   BLUE,
   EVERYDAY,
   HOME_FAQ,
   HOW_IT_WORKS,
-  INDUSTRY_TABS,
   INK,
   LOCATIONS_POINTS,
   MUTED,
   NAVBAR_HEIGHT,
   TOGGLES,
 } from "./industryContent";
-import { CheckLine, ClosingCta, CtaButtons, Section, SectionTitle } from "./MarketingParts";
+import { CheckLine, ClosingCta, Section, SectionTitle } from "./MarketingParts";
 
 const EVERYDAY_ICONS = {
   callout: FiAlertTriangle,
@@ -36,150 +35,39 @@ const EVERYDAY_ICONS = {
   payroll: FiDownload,
 };
 
-// A phone showing what a team member sees: no industry words on it.
-function PhoneMock() {
+// The sample snapshot in the hero: the same math as the calculator.
+const SAMPLE = estimate({ locations: 1, people: 60, hourlyPay: 18, overtimePercent: 8, agencyHoursPerWeek: 120 }).cases.expected;
+const usd = (n) => `$${(Math.round(n / 100) * 100).toLocaleString("en-US")}`;
+
+function SavingsCard() {
+  const row = (label, value, tone) => (
+    <Box sx={{ display: "flex", justifyContent: "space-between", gap: 2, py: 1.2, borderTop: "1px solid #EAECF0" }}>
+      <Typography sx={{ color: "#475467", fontSize: "0.92rem" }}>{label}</Typography>
+      <Typography sx={{ color: tone, fontWeight: 800, fontSize: "0.92rem", fontVariantNumeric: "tabular-nums" }}>{value}</Typography>
+    </Box>
+  );
   return (
-    <Box sx={{ position: "relative", width: { xs: 270, md: 300 }, mx: "auto" }}>
-      <Box
-        sx={{
-          borderRadius: "38px",
-          bgcolor: "#0B1220",
-          p: "10px",
-          boxShadow: "0 40px 80px rgba(0,0,0,0.45)",
-          border: "1px solid rgba(255,255,255,0.12)",
-        }}
-      >
-        <Box sx={{ borderRadius: "30px", bgcolor: "#F5F7FB", overflow: "hidden", pb: 2.5 }}>
-          <Box sx={{ px: 2.25, pt: 2.5, pb: 1.5 }}>
-            <Typography sx={{ fontSize: "0.72rem", color: MUTED, fontWeight: 700 }}>Hi Jordan</Typography>
-            <Typography sx={{ fontWeight: 900, color: INK, fontSize: "1.15rem", letterSpacing: "-0.02em" }}>
-              Your next shift
-            </Typography>
-          </Box>
-          <Box sx={{ mx: 1.75, p: 1.75, borderRadius: "16px", bgcolor: BLUE, color: "#fff" }}>
-            <Typography sx={{ fontSize: "0.75rem", opacity: 0.85, fontWeight: 700 }}>Tuesday</Typography>
-            <Typography sx={{ fontWeight: 900, fontSize: "1.3rem", letterSpacing: "-0.02em" }}>7:00 AM – 3:00 PM</Typography>
-            <Typography sx={{ fontSize: "0.78rem", opacity: 0.85 }}>Day shift · Main location</Typography>
-          </Box>
-          <Typography sx={{ px: 2.25, pt: 2, pb: 1, fontSize: "0.72rem", color: MUTED, fontWeight: 800, letterSpacing: "0.08em", textTransform: "uppercase" }}>
-            This week
-          </Typography>
-          {[
-            ["Wed", "7:00 AM – 3:00 PM"],
-            ["Thu", "Off"],
-            ["Fri", "3:00 PM – 11:00 PM"],
-          ].map(([d, t]) => (
-            <Box
-              key={d}
-              sx={{ mx: 1.75, mb: 0.75, px: 1.5, py: 1.1, borderRadius: "12px", bgcolor: "#fff", display: "flex", justifyContent: "space-between", border: "1px solid #EAECF0" }}
-            >
-              <Typography sx={{ fontWeight: 800, fontSize: "0.85rem", color: INK }}>{d}</Typography>
-              <Typography sx={{ fontSize: "0.85rem", color: t === "Off" ? MUTED : INK }}>{t}</Typography>
-            </Box>
-          ))}
-        </Box>
-      </Box>
-      {/* The open-shift text, floating beside the phone */}
-      <Box
-        sx={{
-          position: "absolute",
-          left: { xs: -14, md: -150 },
-          bottom: { xs: -36, md: -28 },
-          width: 250,
-          p: 1.75,
-          borderRadius: "16px",
-          bgcolor: "#fff",
-          boxShadow: "0 20px 40px rgba(0,0,0,0.3)",
-        }}
-      >
-        <Typography sx={{ fontSize: "0.7rem", fontWeight: 800, color: MUTED, letterSpacing: "0.06em", textTransform: "uppercase" }}>
-          Text message
-        </Typography>
-        <Typography sx={{ fontSize: "0.9rem", color: INK, lineHeight: 1.45, mt: 0.5 }}>
-          Open shift Sat 7a–3p. Want it? Tap to pick it up.
-        </Typography>
-        <Box sx={{ mt: 1, display: "inline-block", px: 1.25, py: 0.4, borderRadius: 999, bgcolor: "#ECFDF3", color: "#067647", fontSize: "0.75rem", fontWeight: 800 }}>
-          Picked up by Sam ✓
-        </Box>
-      </Box>
+    <Box sx={{ bgcolor: "#fff", borderRadius: "24px", p: { xs: 3, md: 3.5 }, boxShadow: "0 30px 60px rgba(0,0,0,0.35)", maxWidth: 400, width: "100%", justifySelf: { md: "end" } }}>
+      <Typography sx={{ color: "#475467", fontSize: "0.8rem", fontWeight: 800 }}>A 60-person team could save</Typography>
+      <Typography sx={{ color: "#067647", fontWeight: 900, fontSize: "2.8rem", letterSpacing: "-0.04em", lineHeight: 1.15, mb: 1.5 }}>
+        {usd(SAMPLE.net)}
+        <Box component="span" sx={{ fontSize: "0.95rem", color: "#667085", fontWeight: 600, letterSpacing: 0 }}> a year</Box>
+      </Typography>
+      {row("Staffing agency spend", `−${usd(SAMPLE.agencySaved)}`, INK)}
+      {row("Overtime spend", `−${usd(SAMPLE.overtimeSaved)}`, INK)}
+      {row("Paid to your own team instead", `+${usd(SAMPLE.toTeam)}`, "#067647")}
+      <Button component={RouterLink} to="/savings" endIcon={<FiArrowRight />} sx={{ mt: 1, px: 0, textTransform: "none", fontWeight: 800, color: BLUE }}>
+        Try it with your numbers
+      </Button>
     </Box>
   );
 }
 
-function IndustryPicker() {
-  const [key, setKey] = useState(INDUSTRY_TABS[0].key);
-  const tab = INDUSTRY_TABS.find((t) => t.key === key);
-  return (
-    <Box>
-      <Box
-        role="tablist"
-        aria-label="Who do you schedule?"
-        sx={{ display: "flex", flexWrap: "wrap", justifyContent: "center", gap: 1, mb: 3.5 }}
-      >
-        {INDUSTRY_TABS.map((t) => {
-          const active = t.key === key;
-          return (
-            <Box
-              key={t.key}
-              component="button"
-              role="tab"
-              aria-selected={active}
-              onClick={() => setKey(t.key)}
-              sx={{
-                cursor: "pointer",
-                font: "inherit",
-                fontWeight: 800,
-                fontSize: "0.95rem",
-                px: 2.25,
-                py: 1.2,
-                borderRadius: 999,
-                border: "1px solid",
-                borderColor: active ? INK : "#D0D5DD",
-                bgcolor: active ? INK : "#fff",
-                color: active ? "#fff" : "#344054",
-                transition: "all .15s",
-                "&:hover": { borderColor: INK },
-              }}
-            >
-              {t.label}
-            </Box>
-          );
-        })}
-      </Box>
-      <Box
-        sx={{
-          maxWidth: 860,
-          mx: "auto",
-          borderRadius: "24px",
-          border: "1px solid #EAECF0",
-          bgcolor: "#fff",
-          p: { xs: 3, md: 5 },
-          boxShadow: "0 1px 2px rgba(16,24,40,0.04)",
-        }}
-      >
-        <Typography sx={{ color: MUTED, fontWeight: 700 }}>
-          For your <Box component="span" sx={{ color: INK }}>{tab.people}</Box>
-        </Typography>
-        <Box sx={{ display: "grid", gap: 1.75, mt: 2.5 }}>
-          {tab.points.map((p) => (
-            <CheckLine key={p}>{p}</CheckLine>
-          ))}
-        </Box>
-        {tab.note && (
-          <Typography sx={{ mt: 2.5, color: MUTED, fontSize: "0.95rem" }}>{tab.note}</Typography>
-        )}
-        <Button
-          component={RouterLink}
-          to={tab.link.to}
-          endIcon={<FiArrowRight />}
-          sx={{ mt: 3, px: 0, textTransform: "none", fontWeight: 800, color: BLUE }}
-        >
-          {tab.link.label}
-        </Button>
-      </Box>
-    </Box>
-  );
-}
+const SAVINGS_WAYS = [
+  { title: "Your own team first", text: "Open shifts are texted to your own people who are free and won't go into overtime. The first yes gets it." },
+  { title: "Overtime you see coming", text: "See who's close to 40 hours before you schedule them, not on payday." },
+  { title: "Agency as the last call", text: "A staffing agency only gets the shifts your own team can't cover." },
+];
 
 function LocationsMock() {
   const rows = [
@@ -226,7 +114,7 @@ export default function Home() {
   return (
     <>
       <Box sx={{ bgcolor: "#fff", minHeight: `calc(100vh - ${NAVBAR_HEIGHT}px)`, overflow: "hidden" }}>
-        {/* Hero: no photo of one industry, just the product. */}
+        {/* Hero: the line, and what it's worth in dollars. No industry labels. */}
         <Box
           component="section"
           sx={{
@@ -248,7 +136,7 @@ export default function Home() {
             >
               <Box sx={{ color: "#fff" }}>
                 <Typography sx={{ color: "#93C5FD", fontSize: "0.78rem", fontWeight: 800, letterSpacing: "0.14em", textTransform: "uppercase", mb: 2 }}>
-                  Scheduling for shift teams
+                  Scheduling for shift-based teams
                 </Typography>
                 <Typography
                   component="h1"
@@ -259,37 +147,66 @@ export default function Home() {
                     fontSize: { xs: "2.6rem", sm: "3.3rem", md: "4rem" },
                   }}
                 >
-                  Fill every shift.
+                  Cut agency and overtime spend.
                   <br />
-                  Skip the phone calls.
+                  Happier staff.
                 </Typography>
-                <Typography sx={{ color: "rgba(255,255,255,0.8)", fontSize: { xs: "1.08rem", md: "1.22rem" }, lineHeight: 1.6, maxWidth: 540, mt: 3 }}>
-                  WiserShifts helps any team that works in shifts make the
-                  schedule, fill open shifts by text, and see every location in
-                  one place.
+                <Typography sx={{ color: "rgba(255,255,255,0.8)", fontSize: { xs: "1.08rem", md: "1.22rem" }, lineHeight: 1.6, maxWidth: 560, mt: 3 }}>
+                  WiserShifts offers open shifts to your own team first, fairly
+                  and by text. You spend less on staffing agencies and
+                  overtime, and your people get schedules they can live with.
                 </Typography>
-                <Box sx={{ mt: 4 }}>
-                  <CtaButtons />
+                <Box sx={{ mt: 4, display: "flex", flexDirection: { xs: "column", sm: "row" }, gap: 1.5 }}>
+                  <Button
+                    component={RouterLink}
+                    to="/savings"
+                    variant="contained"
+                    size="large"
+                    endIcon={<FiArrowRight />}
+                    sx={{ minHeight: 52, px: 3, borderRadius: "12px", bgcolor: BLUE, fontWeight: 800, textTransform: "none", fontSize: "0.98rem", whiteSpace: "nowrap", "&:hover": { bgcolor: "#3B82F6" } }}
+                  >
+                    Get your savings snapshot
+                  </Button>
+                  <Button
+                    component="a"
+                    href={DEMO_URL}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    variant="outlined"
+                    size="large"
+                    sx={{ minHeight: 52, px: 3, borderRadius: "12px", fontWeight: 750, textTransform: "none", fontSize: "0.98rem", whiteSpace: "nowrap", color: "#fff", borderColor: "rgba(255,255,255,0.4)", "&:hover": { borderColor: "#fff", bgcolor: "rgba(255,255,255,0.08)" } }}
+                  >
+                    Book a demo
+                  </Button>
                 </Box>
                 <Typography sx={{ color: "rgba(255,255,255,0.65)", fontSize: "0.9rem", mt: 2 }}>
                   Free for one location with up to 15 people. Your team doesn't need an app.
                 </Typography>
-                <Typography sx={{ color: "rgba(255,255,255,0.55)", fontSize: "0.85rem", mt: 4 }}>
-                  Made for senior care · group homes · police & public safety · and any team that runs on shifts
-                </Typography>
               </Box>
-              <PhoneMock />
+              <SavingsCard />
             </Box>
           </Container>
         </Box>
 
-        <Section id="who">
+        <Section id="savings">
           <SectionTitle
-            eyebrow="Who do you schedule?"
-            title="Same app. Your words."
-            subtitle="Pick your kind of team. WiserShifts sets up the roles, shifts and tools that fit, and leaves out the rest."
+            eyebrow="Where the savings come from"
+            title="Same hours. Your own people. Regular pay."
+            subtitle="Every shift still gets worked. More of them go to your own team, and fewer to agencies and overtime."
           />
-          <IndustryPicker />
+          <Box sx={{ display: "grid", gridTemplateColumns: { xs: "1fr", md: "repeat(3, 1fr)" }, gap: 2.5 }}>
+            {SAVINGS_WAYS.map((w) => (
+              <Box key={w.title} sx={{ p: 3.5, borderRadius: "20px", bgcolor: "#fff", border: "1px solid #EAECF0" }}>
+                <Typography sx={{ fontWeight: 900, color: INK, fontSize: "1.2rem", mb: 1 }}>{w.title}</Typography>
+                <Typography sx={{ color: MUTED, lineHeight: 1.6 }}>{w.text}</Typography>
+              </Box>
+            ))}
+          </Box>
+          <Box sx={{ textAlign: "center", mt: 4 }}>
+            <Button component={RouterLink} to="/savings" endIcon={<FiArrowRight />} sx={{ textTransform: "none", fontWeight: 800, color: BLUE, fontSize: "1rem" }}>
+              See what your team could save
+            </Button>
+          </Box>
         </Section>
 
         <Section id="how-it-works" sx={{ bgcolor: "#F8FAFC" }}>
@@ -357,7 +274,7 @@ export default function Home() {
                 align="left"
                 eyebrow="Only what you need"
                 title="Turn tools on. Or leave them off."
-                subtitle="A care home doesn't need shift bidding. A police department does. Each team turns on the tools that fit how it works."
+                subtitle="Some teams need shift bidding. Most don't. Each team turns on the tools that fit how it works."
               />
             </Box>
             <Box sx={{ order: { xs: 2, md: 1 } }}>

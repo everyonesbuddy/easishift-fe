@@ -69,9 +69,10 @@ const NEW_PIECE = {
 /** A mailto: link with the play's email script filled in. */
 // Links the email scripts can drop in with {calculator link}, {template link}, {directors page}.
 const LINKS = {
-  "calculator link": "https://wisershifts.com/calculators/hours-per-resident-day-calculator",
-  "hprd calculator": "https://wisershifts.com/calculators/hours-per-resident-day-calculator",
-  "call-out calculator": "https://wisershifts.com/calculators/call-out-cost-calculator",
+  "calculator link": "https://wisershifts.com/savings",
+  "savings calculator": "https://wisershifts.com/savings",
+  "hprd calculator": "https://wisershifts.com/savings",
+  "call-out calculator": "https://wisershifts.com/savings",
   "template link": "https://wisershifts.com/templates/weekly-cna-schedule-template.pdf",
   "directors page": "https://wisershifts.com/for/directors",
   "signup link": "https://wisershifts.com/signup",

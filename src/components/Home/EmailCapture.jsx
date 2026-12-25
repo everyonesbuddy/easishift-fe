@@ -9,7 +9,7 @@ import { getFirstTouch } from "../../utils/firstTouch";
 const isEmail = (v) => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v);
 
 /**
- * The weekly-email consent line for calculators that email a summary. Unticked
+ * The weekly-email consent line for the savings calculator. Unticked
  * by default: the summary is sent either way; the weekly email only with a tick.
  */
 export function NewsletterOptIn({ checked, onChange, dark = false }) {
@@ -23,10 +23,10 @@ export function NewsletterOptIn({ checked, onChange, dark = false }) {
 }
 
 /**
- * Weekly email sign-up box (calculators without a summary email, the blog).
+ * Weekly email sign-up box (the blog).
  * Sending it is the opt-in, and it says so.
  */
-export default function EmailCapture({ source, summary = "", title = "One useful email a week", text = "For people who schedule or run care buildings. Schedulers get faster ways to build the week and cover call-outs. Leaders get what staffing is really costing them, worked out. Unsubscribe anytime." }) {
+export default function EmailCapture({ source, summary = "", title = "One useful email a week", text = "For people who schedule or run shift teams. Faster ways to build the week and cover call-outs, and what agency and overtime are really costing, worked out. Unsubscribe anytime." }) {
   const [email, setEmail] = useState("");
   const [website, setWebsite] = useState(""); // honeypot
   const [sending, setSending] = useState(false);

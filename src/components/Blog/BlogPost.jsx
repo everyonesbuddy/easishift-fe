@@ -4,7 +4,7 @@ import { FiArrowLeft, FiArrowRight } from "react-icons/fi";
 import { Link as RouterLink, useNavigate, useParams } from "react-router-dom";
 import api from "../../config/api";
 import Footer from "../Shared/Footer";
-import { usePageMetadata } from "../Home/calculatorUtils";
+import { usePageMetadata } from "../../utils/pageMetadata";
 import EmailCapture from "../Home/EmailCapture";
 import { NOT_AN_AGENCY } from "../Home/roleContent";
 import RichText from "./RichText";

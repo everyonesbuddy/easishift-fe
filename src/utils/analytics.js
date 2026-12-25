@@ -155,9 +155,23 @@ function trackLinkClick(event) {
   }
 }
 
-export function initializeAnalytics({ enabled, id, debug = false }) {
+/**
+ * Google Ads (retargeting and conversions) only on the public site: a visit
+ * that starts on a marketing page of wisershifts.com, never a workspace
+ * subdomain, the app or HQ. Off unless VITE_GOOGLE_ADS_ID (AW-…) is set.
+ */
+export function adsAllowed(href, adsId) {
+  if (!/^AW-\d+$/.test(adsId || "")) return false;
+  const url = new URL(href);
+  const path = url.pathname.replace(/\/$/, "") || "/";
+  const mainHost = ROOT_DOMAINS.some((d) => url.hostname === d || url.hostname === `www.${d}`);
+  return mainHost && isPublicPath(path) && !["/login", "/signup-tenant"].includes(path);
+}
+
+export function initializeAnalytics({ enabled, id, debug = false, adsId = "" }) {
   if (!enabled || !/^G-[A-Z0-9]+$/.test(id || "") || measurementId) return;
   measurementId = id;
+  const ads = adsAllowed(window.location.href, adsId);
   window.dataLayer = window.dataLayer || [];
   window.gtag = function () {
     window.dataLayer.push(arguments);
@@ -167,10 +181,11 @@ export function initializeAnalytics({ enabled, id, debug = false }) {
     send_page_view: false,
     ...getPageParameters(),
     page_referrer: document.referrer ? getAnalyticsUrl(document.referrer) : "",
-    allow_google_signals: false,
-    allow_ad_personalization_signals: false,
+    allow_google_signals: ads,
+    allow_ad_personalization_signals: ads,
     ...(debug ? { debug_mode: true } : {}),
   });
+  if (ads) window.gtag("config", adsId);
   const script = document.createElement("script");
   script.async = true;
   script.src = `https://www.googletagmanager.com/gtag/js?id=${id}`;

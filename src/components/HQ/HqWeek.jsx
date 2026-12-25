@@ -11,15 +11,14 @@ import { errorText, localToday, n, num } from "./hqFormat";
 import { AUDIENCES } from "./usePlaybookPlays";
 import { copyText } from "./playFormat";
 import FacilityDrawer from "./FacilityDrawer";
-import { ItemDialog } from "./HqContentPlan";
 
 const DAYS = ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"];
 // The week's sections, in the order you'd work them.
 const GROUPS = [
   { key: "calls", label: "Calls", test: (p) => p.channel === "calls" },
-  { key: "email", label: "Cold email", test: (p) => p.channel === "email" },
+  { key: "email", label: "Email follow-ups", test: (p) => p.channel === "email" },
   { key: "linkedin-out", label: "LinkedIn outreach", test: (p) => p.channel === "linkedin" && p.list === "people" },
-  { key: "facebook", label: "Facebook groups & people", test: (p) => p.list === "facebook" },
+  { key: "checks", label: "Weekly checks: LinkedIn and Google Ads", test: (p) => p.list === "check" },
   { key: "content", label: "Content to publish", test: (p) => p.list === "content" },
 ];
 const VERB = { calls: "Call", email: "Email", linkedin: "Message" };
@@ -58,14 +57,6 @@ function contentStep(t) {
   return "";
 }
 // A new piece for a play: the format and channel it usually is.
-const NEW_PIECE = {
-  youtube: ["video", "youtube"],
-  linkedin: ["linkedin_post", "linkedin"],
-  blog: ["blog_post", "blog"],
-  search: ["blog_post", "blog"],
-  newsletter: ["newsletter", "newsletter"],
-  facebook: ["facebook_post", "facebook"],
-};
 /** A mailto: link with the play's email script filled in. */
 // Links the email scripts can drop in with {calculator link}, {template link}, {directors page}.
 const LINKS = {
@@ -399,6 +390,8 @@ const dayDate = (weekKey, i) => {
 const md = (d) => d.toLocaleDateString(undefined, { month: "short", day: "numeric" });
 const when = (d) => (d ? new Date(d).toLocaleDateString(undefined, { weekday: "short" }) : "");
 // A target as a whole number of to-dos ("1 every 2 weeks" is 1 when it's due).
+// A weekly check counts what was ticked; everything else counts what was logged.
+const doneOf = (p) => (p.list === "check" ? p.todos.filter((t) => t.done).length : p.count);
 const goal = (p) => (p.weeklyTarget >= 1 ? Math.ceil(p.weeklyTarget) : 1);
 
 function Bar({ done, target, height = 8 }) {
@@ -574,7 +567,7 @@ function TodoRow({ t, channel, busy, onTick, onRemove, onOpenFacility, onOpenIte
         <Box sx={{ display: "flex", alignItems: "baseline", gap: 0.75, flexWrap: "wrap" }}>
           {t.facilityId ? (
             <ButtonBase onClick={() => onOpenFacility(t.facilityId)} sx={{ fontSize: 14.5, fontWeight: 600, textAlign: "left", color: t.done ? IOS.secondary : IOS.ink, textDecoration: t.done ? "line-through" : "none", "&:hover": { color: IOS.blue } }}>
-              {verb && !t.done ? `${verb} ` : ""}
+              {verb && !t.done && t.kind !== "check" ? `${verb} ` : ""}
               {t.title}
             </ButtonBase>
           ) : t.kind === "content" && onOpenItem ? (
@@ -583,7 +576,7 @@ function TodoRow({ t, channel, busy, onTick, onRemove, onOpenFacility, onOpenIte
             </ButtonBase>
           ) : (
             <Typography sx={{ fontSize: 14.5, fontWeight: 600, color: t.done ? IOS.secondary : IOS.ink, textDecoration: t.done ? "line-through" : "none" }}>
-              {verb && !t.done && t.kind !== "content" ? `${verb} ` : ""}
+              {verb && !t.done && t.kind !== "content" && t.kind !== "check" ? `${verb} ` : ""}
               {t.title}
             </Typography>
           )}
@@ -692,9 +685,10 @@ function DayHead({ label, done, total, open, onClick, today }) {
 }
 
 /** One play's week: progress, the list (by day for calls and emails), scripts, and more you can tick. */
-function PlayWeek({ p, data, view, busyId, onTick, onRemove, onOpenFacility, onOpenItem, onAddPiece, onOutcome, onReload, sender }) {
+function PlayWeek({ p, data, view, busyId, onTick, onRemove, onOpenFacility, onOutcome, onReload, sender }) {
   const target = goal(p);
   const ticked = p.todos.filter((t) => t.done).length;
+  const count = doneOf(p);
   const byDay = p.list === "people" || p.list === "content";
   // The email script with a subject line: "Write it" opens your email with it filled in.
   const script = p.channel === "email" ? p.scripts.find((s) => s.subject) || null : null;
@@ -710,31 +704,31 @@ function PlayWeek({ p, data, view, busyId, onTick, onRemove, onOpenFacility, onO
       return n;
     });
   const unit = p.weeklyTarget < 1 ? (p.targetUnit || "").replace(/s$/, "") : p.targetUnit;
-  const rows = (list) => list.map((t) => <TodoRow key={t._id} t={t} channel={p.channel} busy={busyId === t._id} onTick={onTick} onRemove={onRemove} onOpenFacility={onOpenFacility} onOpenItem={onOpenItem} script={script} scripts={p.channel === "email" || p.channel === "calls" ? (p.scripts || []).filter((x) => !/^(Group|Next facility) ·/.test(x.label || "")) : []} sender={sender} onOutcome={onOutcome} onReload={onReload} />);
+  const rows = (list) => list.map((t) => <TodoRow key={t._id} t={t} channel={p.channel} busy={busyId === t._id} onTick={onTick} onRemove={onRemove} onOpenFacility={onOpenFacility} script={script} scripts={p.channel === "email" || p.channel === "calls" ? (p.scripts || []).filter((x) => !/^(Group|Next facility) ·/.test(x.label || "")) : []} sender={sender} onOutcome={onOutcome} onReload={onReload} />);
 
   // Today view: today's, plus anything left from earlier days; whole week: every day.
   const days = byDay ? [0, 1, 2, 3, 4, 5, 6].map((d) => [d, p.todos.filter((t) => (t.day ?? data.today) === d)]).filter(([, l]) => l.length) : [];
   const earlier = byDay ? p.todos.filter((t) => (t.day ?? data.today) < data.today && !t.done) : [];
   const todayList = byDay ? p.todos.filter((t) => (t.day ?? data.today) === data.today) : [];
-  const allDone = p.count >= target;
+  const allDone = count >= target;
   const nextUp = byDay ? p.todos.filter((t) => !t.done && (t.day ?? 0) > data.today).sort((a, b) => a.day - b.day)[0] : null;
 
   return (
     <Box sx={{ bgcolor: IOS.surface, border: `1px solid ${IOS.hairline}`, borderRadius: IOS.radius.cell, p: { xs: 1.5, md: 2 } }}>
       <Box sx={{ display: "flex", alignItems: "center", gap: 1, flexWrap: "wrap" }}>
         <Typography sx={{ fontWeight: 700, fontSize: 16, flex: "1 1 auto" }}>{p.title}</Typography>
-        {(p.audience || []).map((a) => (AUDIENCES[a] ? <Tag key={a} color={AUDIENCES[a].color}>{AUDIENCES[a].short}</Tag> : null))}
+        {p.list !== "check" && (p.audience || []).map((a) => (AUDIENCES[a] ? <Tag key={a} color={AUDIENCES[a].color}>{AUDIENCES[a].short}</Tag> : null))}
       </Box>
-      <Box sx={{ display: "flex", alignItems: "center", gap: 1.25, mt: 1, maxWidth: 520 }}>
-        <Bar done={p.count} target={target} />
+      {p.weeklyTarget > 0 && <Box sx={{ display: "flex", alignItems: "center", gap: 1.25, mt: 1, maxWidth: 520 }}>
+        <Bar done={count} target={target} />
         <Typography sx={{ fontSize: 13, fontWeight: 700, whiteSpace: "nowrap", color: allDone ? IOS.greenText : IOS.ink, ...num }}>
           {allDone && <FiCheck size={13} style={{ marginRight: 4, verticalAlign: -1 }} />}
-          {p.count} of {target} {unit}
+          {count} of {target} {unit}
           {p.span > 1 ? ` every ${p.span} weeks` : ""}
         </Typography>
-      </Box>
+      </Box>}
       {p.span > 1 && <Typography sx={{ fontSize: 12, color: IOS.secondary, mt: 0.5 }}>Counts the last {p.span} weeks, so one done last week covers this week too.</Typography>}
-      {p.count - ticked - (p.published || []).length > 0 && <Typography sx={{ fontSize: 12, color: IOS.secondary, mt: 0.5 }}>{p.count - ticked - (p.published || []).length} logged another way (a batch or the history) count too.</Typography>}
+      {p.list !== "check" && p.count - ticked - (p.published || []).length > 0 && <Typography sx={{ fontSize: 12, color: IOS.secondary, mt: 0.5 }}>{p.count - ticked - (p.published || []).length} logged another way (a batch or the history) count too.</Typography>}
 
       <Box sx={{ mt: 1 }}>
         {p.short && (
@@ -771,7 +765,7 @@ function PlayWeek({ p, data, view, busyId, onTick, onRemove, onOpenFacility, onO
         ))}
         {!p.todos.length && !p.short && !(p.published || []).length && (
           <Typography sx={{ fontSize: 13.5, color: IOS.secondary, py: 1 }}>
-            {p.list === "content" ? (p.span > 1 ? `Nothing scheduled yet, and one is due every ${p.span} weeks. Pick one below, or pause the campaign in Strategy.` : "Nothing planned for this campaign this week. Add a piece below.") : p.list === "facebook" ? "No groups yet. Add the groups you find on the Facebook page." : "Nobody left to reach for this play. Add facilities or people, then top up the list."}
+            {p.list === "content" ? (p.span > 1 ? `Nothing scheduled yet, and one is due every ${p.span} weeks. Pick one below, or pause the campaign in Strategy.` : "Nothing planned for this campaign this week. Add a piece below.") : "Nobody left to reach for this play. Add facilities or people, then top up the list."}
           </Typography>
         )}
         {!byDay && rows(p.todos)}
@@ -812,17 +806,7 @@ function PlayWeek({ p, data, view, busyId, onTick, onRemove, onOpenFacility, onO
       <Box sx={{ display: "flex", gap: 0.5, mt: 1, flexWrap: "wrap" }}>
         {p.more.length > 0 && (
           <Button size="small" startIcon={showMore ? <FiChevronDown /> : <FiChevronRight />} onClick={() => setShowMore(!showMore)} sx={{ color: IOS.secondary }}>
-            {p.list === "content" ? `Coming up later (${p.more.length})` : p.list === "facebook" ? `Other groups (${p.more.length})` : `More to ${(VERB[p.channel] || "reach").toLowerCase()} (${p.more.length})`}
-          </Button>
-        )}
-        {p.list === "content" && (
-          <Button size="small" startIcon={<FiPlus />} onClick={() => onAddPiece(p)} sx={{ color: IOS.secondary }}>
-            Add a piece
-          </Button>
-        )}
-        {p.list === "facebook" && (
-          <Button size="small" startIcon={<FiExternalLink />} onClick={() => navigate("/hq/facebook")} sx={{ color: IOS.secondary }}>
-            Groups and people
+            {p.list === "content" ? `Coming up later (${p.more.length})` : `More to ${(VERB[p.channel] || "reach").toLowerCase()} (${p.more.length})`}
           </Button>
         )}
         {p.scripts.length > 0 && (
@@ -1053,6 +1037,42 @@ function GrowGroup({ g, onOpenFacility, onScript }) {
  * ask (every 30 days). "Asked" logs it on the referral play, which takes
  * them off for a month; the script is the play's own.
  */
+/** Savings snapshots someone opened: the warmest leads. Call within a day. */
+function SnapshotsOpened({ list, onOpenFacility }) {
+  const when = (d) => (d ? new Date(d).toLocaleString(undefined, { weekday: "short", month: "short", day: "numeric", hour: "numeric", minute: "2-digit" }) : "");
+  return (
+    <Box sx={{ bgcolor: IOS.surface, border: `1px solid ${tint(IOS.green, 0.35)}`, borderRadius: IOS.radius.card, p: { xs: 2, md: 2.5 } }}>
+      <Typography sx={{ fontWeight: 700, fontSize: 15.5 }}>Snapshots opened: call within a day</Typography>
+      <Typography sx={{ fontSize: 13, color: IOS.secondary, mb: 0.75 }}>Savings snapshot links opened in the last two weeks. Opening your own link counts too, so check the time.</Typography>
+      {list.map((s) => (
+        <Box key={s.code} sx={{ display: "flex", gap: 1, alignItems: "baseline", flexWrap: "wrap", py: 0.6, borderTop: `1px solid ${IOS.hairline}` }}>
+          <Box component="span" sx={{ fontSize: 12.5, fontWeight: 700, color: IOS.greenText, whiteSpace: "nowrap" }}>
+            Opened {s.opens}× · last {when(s.lastOpenedAt)}
+          </Box>
+          {s.facilityId ? (
+            <ButtonBase onClick={() => onOpenFacility(s.facilityId)} sx={{ fontSize: 14, fontWeight: 650, color: IOS.blue }}>
+              {s.facilityName}
+            </ButtonBase>
+          ) : (
+            <Box component="span" sx={{ fontSize: 14, fontWeight: 650 }}>{s.company || s.email || "No name on it"}</Box>
+          )}
+          <Box component="span" sx={{ fontSize: 13, color: IOS.secondary }}>
+            {[s.contactName, s.company && s.facilityName && s.company !== s.facilityName ? s.company : "", s.people ? `${s.people} people` : ""].filter(Boolean).join(" · ")}
+          </Box>
+          {s.phone && (
+            <Box component="a" href={`tel:${s.phone}`} sx={{ fontSize: 13, fontWeight: 650, color: IOS.blue, textDecoration: "none" }}>
+              {s.phone}
+            </Box>
+          )}
+          <Box component="a" href={`${s.link}`} target="_blank" rel="noreferrer" sx={{ fontSize: 13, color: IOS.secondary, ml: "auto" }}>
+            Their snapshot <FiExternalLink size={11} />
+          </Box>
+        </Box>
+      ))}
+    </Box>
+  );
+}
+
 function ReferralAsks({ r, sender, onOpenFacility, onLogged }) {
   const [busy, setBusy] = useState(null);
   const [script, setScript] = useState(null);
@@ -1114,7 +1134,7 @@ function ReferralAsks({ r, sender, onOpenFacility, onLogged }) {
 
 export default function HqWeek({ reloadKey, onChanged, audiences = null }) {
   const [data, setData] = useState(null);
-  const [gov, setGov] = useState([]); // government deadlines (only the week load sends them)
+  const [snapshots, setSnapshots] = useState([]); // savings snapshots opened lately (only the week load sends them)
   const [success, setSuccess] = useState([]); // customer check-ins and red customers (same)
   const [companies, setCompanies] = useState([]); // next steps with companies that serve many buildings (same)
   const [groups, setGroups] = useState([]); // groups with a paying building: talk about the rest (same)
@@ -1127,7 +1147,6 @@ export default function HqWeek({ reloadKey, onChanged, audiences = null }) {
   const [busyId, setBusyId] = useState(null);
   const [openFacility, setOpenFacility] = useState(null);
   const [refilling, setRefilling] = useState(false);
-  const [editItem, setEditItem] = useState(null); // a content piece to open, or a new one
   const [key, setKey] = useState(0);
   const [sender, setSender] = useState("");
   // Your name, to sign the cold emails.
@@ -1145,7 +1164,7 @@ export default function HqWeek({ reloadKey, onChanged, audiences = null }) {
       .then((res) => {
         if (off) return;
         setData(res.data);
-        setGov(res.data.gov || []);
+        setSnapshots(res.data.snapshots || []);
         setSuccess(res.data.success || []);
         setCompanies(res.data.companies || []);
         setGroups(res.data.groups || []);
@@ -1235,27 +1254,7 @@ export default function HqWeek({ reloadKey, onChanged, audiences = null }) {
     }
   };
 
-  const openItem = (t) =>
-    setEditItem({ _id: t.refId, title: t.title, format: t.format, channel: t.channel, audience: t.audience, status: t.status, dueDate: t.dueDate, url: t.url, owner: t.owner, playId: t.itemPlayId || t.playId, notes: t.notes });
-  const addPiece = (p) => {
-    const [format, channel] = NEW_PIECE[p.channel] || ["other", "other"];
-    setEditItem({ title: "", format, channel, audience: p.audience || [], status: "idea", playId: p._id });
-  };
-  const pieceSaved = async () => {
-    const isNew = !editItem?._id;
-    setEditItem(null);
-    if (isNew) {
-      // A new piece joins this week's list if its play is short.
-      try {
-        const res = await api.post("/hq/week/refill");
-        setData(res.data);
-      } catch {
-        setKey((k) => k + 1);
-      }
-    } else setKey((k) => k + 1);
-    onChanged?.();
-  };
-  const rowProps = { sender, data, view, busyId, onTick: tick, onRemove: remove, onOpenFacility: setOpenFacility, onOpenItem: openItem, onAddPiece: addPiece, onOutcome: outcome, onReload: () => setKey((k) => k + 1) };
+  const rowProps = { sender, data, view, busyId, onTick: tick, onRemove: remove, onOpenFacility: setOpenFacility, onOutcome: outcome, onReload: () => setKey((k) => k + 1) };
 
   // Today, the whole week, or a look back at any period.
   const toggle = (
@@ -1309,6 +1308,7 @@ export default function HqWeek({ reloadKey, onChanged, audiences = null }) {
           ))}
         </Box>
       )}
+      {!audiences && snapshots.length > 0 && <SnapshotsOpened list={snapshots} onOpenFacility={setOpenFacility} />}
       {!audiences && referrals.list?.length > 0 && <ReferralAsks r={referrals} sender={sender} onOpenFacility={setOpenFacility} onLogged={() => setKey((k) => k + 1)} />}
       {groupScript && (
         <EmailPreview
@@ -1328,7 +1328,7 @@ export default function HqWeek({ reloadKey, onChanged, audiences = null }) {
           onClose={() => setGroupScript(null)}
         />
       )}
-      {!audiences && <PartHead n={1} title="Land the first facility" note="The standard play, every week: get a department head in at a new facility. Calls by step (front desk, department head, executive director), the recap after each call, Facebook, and content." />}
+      {!audiences && <PartHead n={1} title="Calls, follow-ups and weekly checks" note="Group leaders and buildings to call, the snapshot email after each conversation with its follow-ups on day 3, 7 and 14, and this week's LinkedIn post and Google Ads checks." />}
       {/* The week at a glance */}
       <Box sx={{ bgcolor: IOS.surface, border: `1px solid ${IOS.hairline}`, borderRadius: IOS.radius.card, p: { xs: 2, md: 2.5 } }}>
         <Box sx={{ display: "flex", alignItems: "flex-start", gap: 2, flexWrap: "wrap" }}>
@@ -1344,7 +1344,7 @@ export default function HqWeek({ reloadKey, onChanged, audiences = null }) {
             </Box>
             <Typography sx={{ fontSize: 13, color: IOS.secondary, mt: 0.75, ...num }}>
               This week: {weekDone} of {all.length} on the list
-              {anyDay ? ` · ${anyDay} for any day (Facebook, your own to-dos)` : ""}
+              {anyDay ? ` · ${anyDay} for any day (your own to-dos)` : ""}
               {shortPlays.length ? ` · ${shortPlays.length} ${shortPlays.length === 1 ? "list is" : "lists are"} short of target (see why below)` : ""}
             </Typography>
           </Box>
@@ -1359,21 +1359,21 @@ export default function HqWeek({ reloadKey, onChanged, audiences = null }) {
             </Tooltip>
           </Box>
         </Box>
-        <Box sx={{ display: "grid", gridTemplateColumns: { xs: "repeat(2, minmax(0, 1fr))", md: `repeat(${Math.max(1, Math.min(plays.length, 6))}, minmax(0, 1fr))` }, gap: 1, mt: 2 }}>
-          {plays.map((p) => (
+        <Box sx={{ display: "grid", gridTemplateColumns: { xs: "repeat(2, minmax(0, 1fr))", md: `repeat(${Math.max(1, Math.min(plays.filter((p) => p.weeklyTarget > 0).length, 6))}, minmax(0, 1fr))` }, gap: 1, mt: 2 }}>
+          {plays.filter((p) => p.weeklyTarget > 0).map((p) => (
             <ButtonBase key={p._id} onClick={() => document.getElementById(`week-${p._id}`)?.scrollIntoView({ behavior: "smooth", block: "start" })} sx={{ display: "block", minWidth: 0, textAlign: "left", p: 1, borderRadius: "10px", bgcolor: IOS.canvas }}>
               <Typography sx={{ fontSize: 12, fontWeight: 600, color: IOS.secondary, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{p.title}</Typography>
-              <Typography sx={{ fontSize: 15, fontWeight: 700, color: p.count >= goal(p) ? IOS.greenText : IOS.ink, ...num }}>
-                {p.count}/{goal(p)}
+              <Typography sx={{ fontSize: 15, fontWeight: 700, color: doneOf(p) >= goal(p) ? IOS.greenText : IOS.ink, ...num }}>
+                {doneOf(p)}/{goal(p)}
               </Typography>
               <Box sx={{ display: "flex", mt: 0.5 }}>
-                <Bar done={p.count} target={goal(p)} height={4} />
+                <Bar done={doneOf(p)} target={goal(p)} height={4} />
               </Box>
             </ButtonBase>
           ))}
         </Box>
         <Typography sx={{ fontSize: 12.5, color: IOS.secondary, mt: 1.5 }}>
-          Tick a call and say what happened (call-backs and retries come back on the right day); tick an email and its follow-ups come up on day 4 and 9 unless you mark that they replied. Tick a piece and it's marked published. Untick to undo. Click a piece to open it (notes, script, due date). The list stays the same all week.
+          Tick a call and say what happened (call-backs and retries come back on the right day). After a real conversation, send their savings snapshot: tick the email and its follow-ups come up on day 3, 7 and 14 unless they reply. Tick a weekly check when it's done. Untick to undo. The list stays the same all week.
         </Typography>
       </Box>
 
@@ -1426,30 +1426,9 @@ export default function HqWeek({ reloadKey, onChanged, audiences = null }) {
           ))}
         </Box>
       )}
-      {/* Government: deadlines on bids we're after, and the places to check by hand */}
-      {!audiences && gov.length > 0 && (
-        <Box sx={{ bgcolor: IOS.surface, border: `1px solid ${IOS.hairline}`, borderRadius: IOS.radius.card, p: { xs: 2, md: 2.5 } }}>
-          <Typography sx={{ fontWeight: 700, fontSize: 15.5, mb: 0.75 }}>Government contracts</Typography>
-          {gov.map((t) => {
-            const place = t.kind === "portal" || t.kind === "register";
-            return (
-              <ButtonBase
-                key={`${t.refId}:${t.kind}`}
-                onClick={() => navigate(place ? `/hq/government?portal=${t.refId}` : `/hq/government?listing=${t.refId}`)}
-                sx={{ display: "flex", gap: 1, alignItems: "baseline", flexWrap: "wrap", justifyContent: "flex-start", textAlign: "left", py: 0.5, width: "100%" }}
-              >
-                <Box component="span" sx={{ fontSize: 12.5, fontWeight: 700, color: place ? IOS.blue : t.kind === "overdue" ? IOS.secondary : t.kind === "due" ? IOS.redText : IOS.orangeText, whiteSpace: "nowrap" }}>{t.title}</Box>
-                <Box component="span" sx={{ fontSize: 14, fontWeight: 600 }}>{t.listing}</Box>
-                <Box component="span" sx={{ fontSize: 13, color: IOS.secondary }}>{t.detail}</Box>
-              </ButtonBase>
-            );
-          })}
-        </Box>
-      )}
       {!audiences && <Tasks tasks={data.tasks} today={data.today} busyId={busyId} onTick={tick} onRemove={remove} onAdd={addTask} />}
 
       <FacilityDrawer id={openFacility} onClose={() => setOpenFacility(null)} onChanged={onChanged} />
-      {editItem && <ItemDialog item={editItem} plays={data.plays} onClose={() => setEditItem(null)} onSaved={pieceSaved} />}
     </Box>
   );
 }

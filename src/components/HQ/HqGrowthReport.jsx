@@ -100,42 +100,69 @@ export default function HqGrowthReport({ groupId, name, onClose, onOpenFacility 
           <Alert severity="info">None of {data.group.name}'s buildings in HQ is linked to a WiserShifts workspace yet, so there are no numbers to show. Link the building that uses it (open it in HQ) and come back.</Alert>
         )}
 
-        {data?.using.map((b) => (
-          <Box key={b.facilityId} sx={{ mb: 3 }}>
-            <Typography sx={{ fontWeight: 800, fontSize: 19, mb: 0.25 }}>
-              {b.name}
-              <Box component="span" sx={{ fontWeight: 500, fontSize: 14, color: IOS.secondary }}>
-                {" "}
-                {[b.city, b.weeksLive !== null ? `on WiserShifts ${b.weeksLive} weeks` : "", b.staffCount ? `${b.staffCount} staff` : ""].filter(Boolean).join(" · ")}
+        {data?.using.map((b) => {
+          const s = b.since;
+          const better = (x, lowerIsBetter = true) => (x && x.first !== null && x.last !== null && (lowerIsBetter ? x.last < x.first : x.last > x.first) ? IOS.greenText : undefined);
+          const absences = s ? { first: Math.round((s.callOuts.first + s.noShows.first) * 10) / 10, last: Math.round((s.callOuts.last + s.noShows.last) * 10) / 10 } : null;
+          return (
+            <Box key={b.facilityId} sx={{ mb: 3 }}>
+              <Typography sx={{ fontWeight: 800, fontSize: 19, mb: 0.25 }}>
+                {b.name}
+                <Box component="span" sx={{ fontWeight: 500, fontSize: 14, color: IOS.secondary }}>
+                  {" "}
+                  {[b.city, b.weeksLive !== null ? `on WiserShifts ${b.weeksLive} weeks` : "", b.team?.people ? `${b.team.people} staff` : ""].filter(Boolean).join(" · ")}
+                </Box>
+              </Typography>
+
+              {s && (
+                <>
+                  <Typography sx={{ fontSize: 12.5, fontWeight: 700, color: IOS.secondary, mt: 1.25 }}>Since they started: their first month on WiserShifts vs the last month</Typography>
+                  <Box sx={{ display: "grid", gridTemplateColumns: { xs: "1fr 1fr", md: "repeat(4, 1fr)" }, gap: 1.25, mt: 0.75 }}>
+                    <Stat label="Overtime a week" value={`${s.overtime.first} → ${s.overtime.last} h`} tone={better(s.overtime)} />
+                    <Stat label="Shifts covered" value={s.coverage.first !== null ? `${s.coverage.first}% → ${s.coverage.last}%` : "–"} note={s.coverage.first === null ? "Staffing needs aren't set" : "of the hours they need"} tone={better(s.coverage, false)} />
+                    <Stat label="Call-outs and no-shows a week" value={`${absences.first} → ${absences.last}`} tone={better(absences)} />
+                    <Stat
+                      label="Overtime premium saved (estimate)"
+                      value={b.estimate.overtimePremiumYear ? `${usd(b.estimate.overtimePremiumYear)}/yr` : "–"}
+                      note={b.estimate.overtimePremiumYear ? `${b.estimate.overtimeHoursDrop} fewer hours a week × the half-time premium at $${b.estimate.pay}/h${b.estimate.payFromWorkspace ? "" : " (assumed)"}` : "Overtime hasn't come down"}
+                      tone={b.estimate.overtimePremiumYear ? IOS.greenText : undefined}
+                    />
+                  </Box>
+                </>
+              )}
+
+              <Typography sx={{ fontSize: 12.5, fontWeight: 700, color: IOS.secondary, mt: 1.5 }}>How they run it today (last {data.weeks} weeks)</Typography>
+              <Box sx={{ display: "grid", gridTemplateColumns: { xs: "1fr 1fr", md: "repeat(4, 1fr)" }, gap: 1.25, mt: 0.75 }}>
+                <Stat label="Schedules go out" value={b.scheduling.leadDays !== null ? `${b.scheduling.leadDays} days ahead` : "–"} note={b.scheduling.weeksPublished ? `${b.scheduling.weeksPublished} weeks published` : "No published weeks in this period"} />
+                <Stat label="Hours scheduled a week" value={b.scheduling.hoursPerWeek !== null ? b.scheduling.hoursPerWeek.toLocaleString() : "–"} note={b.scheduling.coverage !== null ? `${b.scheduling.coverage}% of what they need` : ""} />
+                <Stat label="Staff using it" value={b.team?.people ? `${b.team.seenThisWeek} of ${b.team.people}` : "–"} note="opened WiserShifts this week" />
+                <Stat label="Handled in the app" value={b.handled.timeOff + b.handled.swaps} note={`${b.handled.timeOff} time-off requests · ${b.handled.swaps} swaps`} />
               </Box>
-            </Typography>
-            <Box sx={{ display: "grid", gridTemplateColumns: { xs: "1fr 1fr", md: "repeat(4, 1fr)" }, gap: 1.25, mt: 1 }}>
-              <Stat label="Open shifts their own staff took" value={b.ownTeamShifts} note={`${b.ownTeamHours} hours · ${b.pickups} picked up, ${b.offers.filled} call-outs refilled`} tone={IOS.greenText} />
-              <Stat label="Call-out to filled (median)" value={b.offers.medianMinutes !== null ? `${b.offers.medianMinutes} min` : "–"} note={b.offers.sent ? `${b.offers.filled} of ${b.offers.sent} sent out were filled` : "No call-outs sent out in this period"} />
-              <Stat
-                label="Overtime a week"
-                value={b.overtime ? `${b.overtime.firstAvg} → ${b.overtime.lastAvg} h` : "–"}
-                note={b.overtime ? `first ${b.overtime.firstWeeks} weeks vs last ${b.overtime.lastWeeks}` : "Needs 4 full weeks"}
-                tone={b.overtime && b.overtime.lastAvg < b.overtime.firstAvg ? IOS.greenText : undefined}
-              />
-              <Stat label="Agency cost avoided (estimate)" value={b.estimate.agencyAvoided ? usd(b.estimate.agencyAvoided) : "–"} note={`If those hours had gone to an agency at about 2× pay ($${b.estimate.pay}/h${b.estimate.payFromWorkspace ? "" : ", assumed"})`} />
-            </Box>
-            {b.byRole.length > 0 && (
-              <Box sx={{ mt: 1.25, p: 1.75, borderRadius: "14px", bgcolor: IOS.surface, border: `1px solid ${IOS.hairline}`, breakInside: "avoid" }}>
-                <Typography sx={{ fontSize: 12.5, fontWeight: 700, color: IOS.secondary, mb: 0.5 }}>By department: open shifts their own staff took</Typography>
-                <Box sx={{ display: "flex", gap: 2, flexWrap: "wrap" }}>
-                  {b.byRole.map((r) => (
-                    <Typography key={r.role} sx={{ fontSize: 14.5 }}>
-                      <b>{r.role}</b> {r.shifts} ({r.hours} h)
+
+              {b.openShifts.ownTeamShifts > 0 && (
+                <Box sx={{ mt: 1.25, p: 1.75, borderRadius: "14px", bgcolor: IOS.surface, border: `1px solid ${IOS.hairline}`, breakInside: "avoid" }}>
+                  <Typography sx={{ fontSize: 12.5, fontWeight: 700, color: IOS.secondary, mb: 0.5 }}>Open shifts their own staff took</Typography>
+                  <Typography sx={{ fontSize: 14.5 }}>
+                    <b>{b.openShifts.ownTeamShifts}</b> shifts ({b.openShifts.ownTeamHours} h)
+                    {b.openShifts.medianMinutes !== null ? ` · call-outs refilled in a median of ${b.openShifts.medianMinutes} min` : ""}
+                    {b.openShifts.byRole.length ? ` · ${b.openShifts.byRole.map((r) => `${r.role} ${r.shifts}`).join(", ")}` : ""}
+                  </Typography>
+                </Box>
+              )}
+
+              {b.nextWins?.length > 0 && (
+                <Box data-report-chrome sx={{ mt: 1.25, p: 1.75, borderRadius: "14px", bgcolor: tint(IOS.orange, 0.08), border: `1px solid ${tint(IOS.orange, 0.3)}` }}>
+                  <Typography sx={{ fontSize: 12.5, fontWeight: 800, color: IOS.orangeText, mb: 0.5 }}>For us: their next wins (doesn't print)</Typography>
+                  {b.nextWins.map((w) => (
+                    <Typography key={w} sx={{ fontSize: 13.5, lineHeight: 1.55 }}>
+                      • {w}
                     </Typography>
                   ))}
-                  {b.swaps > 0 && <Typography sx={{ fontSize: 14.5, color: IOS.secondary }}>· {b.swaps} swaps between staff</Typography>}
-                  {b.callOuts > 0 && <Typography sx={{ fontSize: 14.5, color: IOS.secondary }}>· {b.callOuts} call-outs logged</Typography>}
                 </Box>
-              </Box>
-            )}
-          </Box>
-        ))}
+              )}
+            </Box>
+          );
+        })}
 
         {points.length > 0 && (
           <Box sx={{ p: 2.25, borderRadius: "16px", bgcolor: tint(IOS.green, 0.08), border: `1px solid ${tint(IOS.green, 0.3)}`, mb: 3, breakInside: "avoid" }}>
@@ -153,10 +180,10 @@ export default function HqGrowthReport({ groupId, name, onClose, onOpenFacility 
 
         {data?.projection && (
           <Box sx={{ p: 2.25, borderRadius: "16px", bgcolor: "#0F172A", color: "#fff", mb: 3, breakInside: "avoid" }}>
-            <Typography sx={{ fontSize: 12, fontWeight: 800, letterSpacing: "0.12em", textTransform: "uppercase", color: "#93C5FD" }}>If the rest of the group saw the same</Typography>
+            <Typography sx={{ fontSize: 12, fontWeight: 800, letterSpacing: "0.12em", textTransform: "uppercase", color: "#93C5FD" }}>If the rest of the group saw the same overtime drop</Typography>
             <Typography sx={{ fontSize: 28, fontWeight: 900, letterSpacing: "-0.03em" }}>About {usd(data.projection.groupYear)} a year</Typography>
             <Typography sx={{ color: "rgba(255,255,255,0.75)", fontSize: 14 }}>
-              {usd(data.projection.perBuildingYear)} a building × {data.projection.buildings} other buildings. A projection from the numbers above, not a promise: every building is different.
+              {usd(data.projection.perBuildingYear)} a building in overtime premium × {data.projection.buildings} other buildings. A projection from the numbers above, not a promise: every building is different.
             </Typography>
           </Box>
         )}
@@ -196,15 +223,6 @@ export default function HqGrowthReport({ groupId, name, onClose, onOpenFacility 
           </Box>
         )}
 
-        {data?.notes?.length > 0 && (
-          <Box data-report-chrome sx={{ color: IOS.secondary, fontSize: 13 }}>
-            {data.notes.map((n) => (
-              <Typography key={n} sx={{ fontSize: 13 }}>
-                Note: {n}
-              </Typography>
-            ))}
-          </Box>
-        )}
       </DialogContent>
     </Dialog>
   );

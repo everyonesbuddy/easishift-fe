@@ -135,9 +135,48 @@ export default function HqGrowthReport({ groupId, name, onClose, onOpenFacility 
               <Box sx={{ display: "grid", gridTemplateColumns: { xs: "1fr 1fr", md: "repeat(4, 1fr)" }, gap: 1.25, mt: 0.75 }}>
                 <Stat label="Schedules go out" value={b.scheduling.leadDays !== null ? `${b.scheduling.leadDays} days ahead` : "–"} note={b.scheduling.weeksPublished ? `${b.scheduling.weeksPublished} weeks published` : "No published weeks in this period"} />
                 <Stat label="Hours scheduled a week" value={b.scheduling.hoursPerWeek !== null ? b.scheduling.hoursPerWeek.toLocaleString() : "–"} note={b.scheduling.coverage !== null ? `${b.scheduling.coverage}% of what they need` : ""} />
-                <Stat label="Staff using it" value={b.team?.people ? `${b.team.seenThisWeek} of ${b.team.people}` : "–"} note="opened WiserShifts this week" />
+                {b.departmentsOn?.people ? (
+                  <Stat label="Staff using it" value={`${b.departmentsOn.seenThisWeek} of ${b.departmentsOn.people}`} note="in the departments on it, opened it this week" />
+                ) : (
+                  <Stat label="Staff using it" value={b.team?.people ? `${b.team.seenThisWeek} of ${b.team.people}` : "–"} note="opened WiserShifts this week" />
+                )}
                 <Stat label="Handled in the app" value={b.handled.timeOff + b.handled.swaps} note={`${b.handled.timeOff} time-off requests · ${b.handled.swaps} swaps`} />
               </Box>
+
+              {b.departments?.length > 0 && (
+                <Box sx={{ mt: 1.25, p: 1.75, borderRadius: "14px", bgcolor: IOS.surface, border: `1px solid ${IOS.hairline}`, breakInside: "avoid" }}>
+                  <Typography sx={{ fontSize: 12.5, fontWeight: 700, color: IOS.secondary, mb: 0.75 }}>By department</Typography>
+                  <Box component="table" sx={{ width: "100%", borderCollapse: "collapse", "& td, & th": { py: 0.6, pr: 1.5, textAlign: "left", fontSize: 14, borderTop: `1px solid ${IOS.hairline}` }, "& th": { fontSize: 12, color: IOS.secondary, borderTop: 0 } }}>
+                    <thead>
+                      <tr>
+                        <th>Department</th>
+                        <th>On WiserShifts</th>
+                        <th>People</th>
+                        <th>Hours a week</th>
+                        <th>Opened it this week</th>
+                        <th data-report-chrome>Can't get texts</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {b.departments
+                        .filter((d) => d.name !== "No role set")
+                        .map((d) => (
+                          <tr key={d.name}>
+                            <td>
+                              <b>{d.name}</b>
+                              <Box component="span" sx={{ color: IOS.secondary, fontSize: 12.5 }}> {d.roles.slice(0, 3).join(", ")}</Box>
+                            </td>
+                            <td style={{ color: d.onWiserShifts ? IOS.greenText : IOS.secondary, fontWeight: 650 }}>{d.onWiserShifts ? "Scheduling" : "Not yet"}</td>
+                            <td>{d.people}</td>
+                            <td>{d.onWiserShifts ? d.hoursPerWeek.toLocaleString() : "–"}</td>
+                            <td>{d.seenThisWeek ? `${d.seenThisWeek} of ${d.people}` : "–"}</td>
+                            <td data-report-chrome style={{ color: d.cantText ? IOS.orangeText : IOS.secondary }}>{d.cantText || "–"}</td>
+                          </tr>
+                        ))}
+                    </tbody>
+                  </Box>
+                </Box>
+              )}
 
               {b.openShifts.ownTeamShifts > 0 && (
                 <Box sx={{ mt: 1.25, p: 1.75, borderRadius: "14px", bgcolor: IOS.surface, border: `1px solid ${IOS.hairline}`, breakInside: "avoid" }}>

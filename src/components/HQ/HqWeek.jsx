@@ -1330,7 +1330,7 @@ export default function HqWeek({ reloadKey, onChanged, audiences = null }) {
       </Box>
 
       {!audiences && snapshots.length > 0 && <SnapshotsOpened list={snapshots} onOpenFacility={setOpenFacility} />}
-      {!audiences && <PartHead n={1} title="Outbound: we reach out" note="Group leaders first, then buildings in groups. After a real conversation, their snapshot the same day; warm emails follow on day 3, 7 and 14 unless they reply." />}
+      {!audiences && <PartHead n={1} title="We start the conversation (outbound)" note="Group leaders first, then buildings in groups. After a real conversation, their snapshot the same day; warm emails follow on day 3, 7 and 14 unless they reply." />}
       {GROUPS.filter((g) => g.motion === "outbound").map((g) => [g, plays.filter(g.test)])
         .filter(([, list]) => list.length)
         .map(([g, list]) => (
@@ -1366,7 +1366,7 @@ export default function HqWeek({ reloadKey, onChanged, audiences = null }) {
           ))}
         </Box>
       )}
-      {!audiences && <PartHead n={2} title="Inbound: they come to us" note="This week's LinkedIn post, the Klaviyo check (or the monthly email) and the Google Ads checks. New calculator leads show up at the top, under Hot right now." />}
+      {!audiences && <PartHead n={2} title="They raise their hand (inbound)" note="This week's LinkedIn post, the Klaviyo check (or the monthly email) and the Google Ads checks. New calculator leads show up at the top, under Hot right now." />}
       {GROUPS.filter((g) => g.motion === "inbound").map((g) => [g, plays.filter(g.test)])
         .filter(([, list]) => list.length)
         .map(([g, list]) => (
@@ -1383,7 +1383,7 @@ export default function HqWeek({ reloadKey, onChanged, audiences = null }) {
         ))}
 
       {!plays.length && <Empty>No running plays with a weekly target for this buyer.</Empty>}
-      {!audiences && <PartHead n={3} title="Customers: keep and grow" note="Check-ins due, anyone paying late, referral asks, and the groups where one building is in and the rest are next." />}
+      {!audiences && <PartHead n={3} title="Keep and grow customers (customer success and expansion)" note="Check-ins due, anyone paying late, referral asks, and the groups where one building is in and the rest are next." />}
       {/* Customer success: money owed, red customers and check-ins due */}
       {!audiences && (success.length > 0 || payments.length > 0) && (
         <Box sx={{ bgcolor: IOS.surface, border: `1px solid ${IOS.hairline}`, borderRadius: IOS.radius.card, p: { xs: 2, md: 2.5 } }}>

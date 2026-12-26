@@ -14,6 +14,11 @@ const CHANNEL_ORDER = ["calls", "email", "linkedin", "newsletter", "search"];
 const MOTION_ORDER = ["outbound", "inbound", "customers"];
 const MOTION_COLOR = { outbound: IOS.blue, inbound: IOS.purple || "#AF52DE", customers: IOS.green };
 const byOrder = (a, b) => (a.order ?? 0) - (b.order ?? 0);
+// Tag colors for the other ways to sort a play.
+const LENS_COLOR = { free: IOS.green, paid: IOS.orange, cold: IOS.blue, warm: IOS.red, new: IOS.purple, existing: IOS.green };
+const LENS_LABEL = { free: "Free", paid: "Paid", cold: "Cold", warm: "Warm", new: "New prospects", existing: "Existing customers" };
+const LENS_KEYS = ["motion", "cost", "warmth", "reaches"];
+const matches = (p, f) => LENS_KEYS.every((k) => !f[k]?.length || f[k].includes(k === "motion" ? p.motion || "outbound" : p[k]));
 
 const H = ({ children, sub }) => (
   <Box sx={{ mt: 4.5, mb: 1.5, breakAfter: "avoid" }}>
@@ -48,6 +53,7 @@ function Play({ p, onToggle, busy }) {
       </Box>
       <Typography sx={{ fontSize: 14.5, color: IOS.secondary, mt: 0.5 }}>{p.goal}</Typography>
       <Box sx={{ display: "flex", gap: 0.75, flexWrap: "wrap", mt: 1 }}>
+        {["cost", "warmth", "reaches"].map((k) => (p[k] ? <Tag key={k} color={LENS_COLOR[p[k]]}>{LENS_LABEL[p[k]]}</Tag> : null))}
         {(p.audience || []).map((a) => (AUDIENCES[a] ? <Tag key={a} color={AUDIENCES[a].color}>{AUDIENCES[a].short}</Tag> : null))}
         {p.weeklyTarget ? <Tag color={IOS.blue}>{targetText(p)}</Tag> : null}
         {p.followUps?.length ? <Tag color={IOS.blue}>Follow-ups on day {p.followUps.join(", ")}</Tag> : null}
@@ -146,6 +152,12 @@ export default function HqPlaybookRead() {
   const [edit, setEdit] = useState(false);
   const [busy, setBusy] = useState(null);
   const [key, setKey] = useState(0);
+  const [filters, setFilters] = useState({}); // lens -> chosen values; a play shows if it matches every lens that has a choice
+  const flip = (lens, value) =>
+    setFilters((f) => {
+      const cur = f[lens] || [];
+      return { ...f, [lens]: cur.includes(value) ? cur.filter((v) => v !== value) : [...cur, value] };
+    });
 
   useEffect(() => {
     api
@@ -232,7 +244,10 @@ export default function HqPlaybookRead() {
       <Box sx={{ display: "grid", gridTemplateColumns: { xs: "1fr", md: "repeat(3, 1fr)" }, gap: 1.5 }}>
         {(meta.motions || []).map((m) => (
           <Box key={m.key} sx={{ ...card, borderTop: `4px solid ${MOTION_COLOR[m.key]}` }}>
-            <Typography sx={{ fontWeight: 800, fontSize: 16 }}>{m.name}</Typography>
+            <Typography sx={{ fontWeight: 800, fontSize: 16 }}>
+              {m.name}
+              {m.jargon && <Box component="span" sx={{ fontWeight: 500, color: IOS.secondary, fontSize: 14 }}> ({m.jargon})</Box>}
+            </Typography>
             <Typography sx={{ fontSize: 13.5, color: IOS.secondary, mt: 0.25, mb: 1 }}>{m.why}</Typography>
             {(m.flow || []).map((step, i) => (
               <Box key={step} sx={{ display: "flex", gap: 1, alignItems: "baseline", py: 0.35 }}>
@@ -255,9 +270,43 @@ export default function HqPlaybookRead() {
         </Box>
       )}
 
+      <H sub="A play sits in several categories at once. Pick any to narrow the list; pick two in one row to see either.">Every play</H>
+      <Box data-hq-chrome sx={{ ...card, display: "grid", gap: 1 }}>
+        {[
+          { key: "motion", name: "Who starts", values: (meta.motions || []).map((m) => ({ key: m.key, name: m.name })) },
+          ...(meta.lenses || []),
+        ].map((lens) => (
+          <Box key={lens.key} sx={{ display: "flex", gap: 0.75, alignItems: "center", flexWrap: "wrap" }}>
+            <Typography sx={{ fontSize: 12.5, fontWeight: 700, color: IOS.secondary, width: 110 }}>{lens.name}</Typography>
+            {lens.values.map((v) => {
+              const on = (filters[lens.key] || []).includes(v.key);
+              const n = plays.filter((p) => matches(p, { [lens.key]: [v.key] })).length;
+              return (
+                <ButtonBase
+                  key={v.key}
+                  title={v.what || ""}
+                  onClick={() => flip(lens.key, v.key)}
+                  sx={{ px: 1.25, py: 0.45, borderRadius: 999, fontSize: 13, fontWeight: 650, border: `1px solid ${on ? IOS.blue : IOS.hairline}`, bgcolor: on ? tint(IOS.blue, 0.1) : IOS.surface, color: on ? IOS.blue : IOS.ink }}
+                >
+                  {v.name} · {n}
+                </ButtonBase>
+              );
+            })}
+          </Box>
+        ))}
+        {LENS_KEYS.some((k) => filters[k]?.length) && (
+          <Typography sx={{ fontSize: 13, color: IOS.secondary }}>
+            Showing {plays.filter((p) => matches(p, filters)).length} of {plays.length} plays ·{" "}
+            <ButtonBase onClick={() => setFilters({})} sx={{ fontSize: 13, fontWeight: 650, color: IOS.blue, verticalAlign: "baseline" }}>
+              Clear
+            </ButtonBase>
+          </Typography>
+        )}
+      </Box>
+
       {MOTION_ORDER.map((key) => {
         const m = (meta.motions || []).find((x) => x.key === key) || { name: key };
-        const list = plays.filter((p) => (p.motion || "outbound") === key).sort(byOrder);
+        const list = plays.filter((p) => (p.motion || "outbound") === key && matches(p, filters)).sort(byOrder);
         if (!list.length) return null;
         const on = list.filter((p) => p.active !== false).length;
         const ads = list.filter((p) => p.channel === "search");
@@ -266,6 +315,7 @@ export default function HqPlaybookRead() {
           <Box key={key}>
             <H sub={`${on} running${list.length - on ? ` · ${list.length - on} ready to turn on` : ""}. Pause one and it comes off This week; turn one on and it goes on.`}>
               <Box component="span" sx={{ color: MOTION_COLOR[key] }}>●</Box> {m.name}
+              {m.jargon && <Box component="span" sx={{ fontWeight: 500, color: IOS.secondary, fontSize: 16 }}> ({m.jargon})</Box>}
             </H>
             <Box sx={{ display: "grid", gap: 1.5 }}>
               {rest.map((p) => (

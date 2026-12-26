@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { Alert, Box, Button, ButtonBase, CircularProgress, GlobalStyles, TextField, Typography } from "@mui/material";
-import { FiChevronDown, FiChevronRight, FiEdit2, FiPause, FiPlay, FiPrinter } from "react-icons/fi";
+import { FiArrowRight, FiChevronDown, FiChevronRight, FiEdit2, FiPause, FiPlay, FiPrinter } from "react-icons/fi";
 import { toast } from "react-toastify";
 import api from "./hqApi";
 import { IOS, tint } from "../../theme/ios";
@@ -9,9 +9,11 @@ import { errorText } from "./hqFormat";
 import { AUDIENCES, CHANNEL_LABELS, invalidatePlays } from "./usePlaybookPlays";
 import { targetText } from "./playFormat";
 
-// The order the plays are read in: calls, then follow-up email, then LinkedIn, then Google Ads.
-const CHANNEL_ORDER = ["calls", "email", "linkedin", "search"];
-const byChannel = (a, b) => (CHANNEL_ORDER.indexOf(a.channel) + 1 || 9) - (CHANNEL_ORDER.indexOf(b.channel) + 1 || 9) || (a.order ?? 0) - (b.order ?? 0);
+// Plays read in the order of the machine: outbound, inbound, customers; then by the playbook's order.
+const CHANNEL_ORDER = ["calls", "email", "linkedin", "newsletter", "search"];
+const MOTION_ORDER = ["outbound", "inbound", "customers"];
+const MOTION_COLOR = { outbound: IOS.blue, inbound: IOS.purple || "#AF52DE", customers: IOS.green };
+const byOrder = (a, b) => (a.order ?? 0) - (b.order ?? 0);
 
 const H = ({ children, sub }) => (
   <Box sx={{ mt: 4.5, mb: 1.5, breakAfter: "avoid" }}>
@@ -134,8 +136,9 @@ function EditText({ meta, onSaved, onCancel }) {
 }
 
 /**
- * The playbook on one page: the line, how we sell, the four ways to show it,
- * the plays running now and the ones ready to turn on, and the week.
+ * The playbook on one page: the message, how we sell, the four ways to show
+ * it, the machine (outbound, inbound, customers feeding one funnel), each
+ * motion's plays (running or ready to turn on), and the week.
  */
 export default function HqPlaybookRead() {
   const [data, setData] = useState(null);
@@ -186,8 +189,6 @@ export default function HqPlaybookRead() {
       />
     );
   }
-  const running = plays.filter((p) => p.active !== false).sort(byChannel);
-  const ready = plays.filter((p) => p.active === false).sort(byChannel);
   const [a, b] = meta.founders?.length ? meta.founders : ["Founder A", "Founder B"];
 
   return (
@@ -227,23 +228,66 @@ export default function HqPlaybookRead() {
         ))}
       </Box>
 
-      <H sub="What's on This week right now, channel by channel. Pause one and it comes off the list.">Plays running now ({running.length})</H>
-      <Box sx={{ display: "grid", gap: 1.5 }}>
-        {running.map((p) => (
-          <Play key={p._id} p={p} onToggle={toggle} busy={busy === p._id} />
-        ))}
-      </Box>
-
-      {ready.length > 0 && (
-        <>
-          <H sub="Written and ready, not running. Each says when to turn it on and how to set it up.">Ready to turn on ({ready.length})</H>
-          <Box sx={{ display: "grid", gap: 1.5 }}>
-            {ready.map((p) => (
-              <Play key={p._id} p={p} onToggle={toggle} busy={busy === p._id} />
+      <H sub="Three motions feed one funnel. Each play below belongs to one of them.">The machine</H>
+      <Box sx={{ display: "grid", gridTemplateColumns: { xs: "1fr", md: "repeat(3, 1fr)" }, gap: 1.5 }}>
+        {(meta.motions || []).map((m) => (
+          <Box key={m.key} sx={{ ...card, borderTop: `4px solid ${MOTION_COLOR[m.key]}` }}>
+            <Typography sx={{ fontWeight: 800, fontSize: 16 }}>{m.name}</Typography>
+            <Typography sx={{ fontSize: 13.5, color: IOS.secondary, mt: 0.25, mb: 1 }}>{m.why}</Typography>
+            {(m.flow || []).map((step, i) => (
+              <Box key={step} sx={{ display: "flex", gap: 1, alignItems: "baseline", py: 0.35 }}>
+                <Box component="span" sx={{ fontSize: 12, fontWeight: 800, color: MOTION_COLOR[m.key], minWidth: 14 }}>{i + 1}</Box>
+                <Typography sx={{ fontSize: 14, lineHeight: 1.45 }}>{step}</Typography>
+              </Box>
             ))}
           </Box>
-        </>
+        ))}
+      </Box>
+      {meta.funnel?.length > 0 && (
+        <Box sx={{ ...card, mt: 1.5, display: "flex", flexWrap: "wrap", alignItems: "center", gap: 0.75 }}>
+          <Typography sx={{ fontSize: 13, fontWeight: 700, color: IOS.secondary, mr: 0.5 }}>One funnel:</Typography>
+          {meta.funnel.map((f, i) => (
+            <Box key={f} sx={{ display: "flex", alignItems: "center", gap: 0.75 }}>
+              <Box sx={{ px: 1.25, py: 0.4, borderRadius: 999, bgcolor: IOS.canvas, fontSize: 13.5, fontWeight: 650 }}>{f}</Box>
+              {i < meta.funnel.length - 1 && <FiArrowRight size={13} color={IOS.tertiary} />}
+            </Box>
+          ))}
+        </Box>
       )}
+
+      {MOTION_ORDER.map((key) => {
+        const m = (meta.motions || []).find((x) => x.key === key) || { name: key };
+        const list = plays.filter((p) => (p.motion || "outbound") === key).sort(byOrder);
+        if (!list.length) return null;
+        const on = list.filter((p) => p.active !== false).length;
+        const ads = list.filter((p) => p.channel === "search");
+        const rest = list.filter((p) => p.channel !== "search");
+        return (
+          <Box key={key}>
+            <H sub={`${on} running${list.length - on ? ` · ${list.length - on} ready to turn on` : ""}. Pause one and it comes off This week; turn one on and it goes on.`}>
+              <Box component="span" sx={{ color: MOTION_COLOR[key] }}>●</Box> {m.name}
+            </H>
+            <Box sx={{ display: "grid", gap: 1.5 }}>
+              {rest.map((p) => (
+                <Play key={p._id} p={p} onToggle={toggle} busy={busy === p._id} />
+              ))}
+              {ads.length > 0 && (
+                <Box sx={{ ...card, bgcolor: IOS.canvas }}>
+                  <Typography sx={{ fontWeight: 800, fontSize: 16 }}>Google Ads: three campaigns, three different people</Typography>
+                  <Typography sx={{ fontSize: 14, color: IOS.secondary, mt: 0.5, mb: 1.5, lineHeight: 1.55 }}>
+                    Not redundant: brand catches people who already heard of us and search our name; retargeting reminds people who visited the site; new customers is the only one that finds strangers. The first two are cheap and run now ($5 a day together); the third waits until 2 or 3 customers are paying.
+                  </Typography>
+                  <Box sx={{ display: "grid", gap: 1.5 }}>
+                    {ads.map((p) => (
+                      <Play key={p._id} p={p} onToggle={toggle} busy={busy === p._id} />
+                    ))}
+                  </Box>
+                </Box>
+              )}
+            </Box>
+          </Box>
+        );
+      })}
 
       <H sub={meta.note}>The week</H>
       <Box component="table" sx={{ width: "100%", borderCollapse: "collapse", "& td, & th": { borderBottom: `1px solid ${IOS.hairline}`, p: 1, textAlign: "left", verticalAlign: "top", fontSize: 14.5 }, "& th": { fontSize: 12.5, color: IOS.secondary } }}>

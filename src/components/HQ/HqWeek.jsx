@@ -15,11 +15,11 @@ import FacilityDrawer from "./FacilityDrawer";
 const DAYS = ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"];
 // The week's sections, in the order you'd work them.
 const GROUPS = [
-  { key: "calls", label: "Calls", test: (p) => p.channel === "calls" },
-  { key: "email", label: "Email follow-ups", test: (p) => p.channel === "email" },
-  { key: "linkedin-out", label: "LinkedIn outreach", test: (p) => p.channel === "linkedin" && p.list === "people" },
-  { key: "checks", label: "Weekly checks: LinkedIn and Google Ads", test: (p) => p.list === "check" },
-  { key: "content", label: "Content to publish", test: (p) => p.list === "content" },
+  { motion: "outbound", key: "calls", label: "Calls", test: (p) => p.channel === "calls" },
+  { motion: "outbound", key: "email", label: "Warm emails (after a call)", test: (p) => p.channel === "email" },
+  { motion: "outbound", key: "linkedin-out", label: "LinkedIn outreach", test: (p) => p.channel === "linkedin" && p.list === "people" },
+  { motion: "inbound", key: "checks", label: "This week's checks: LinkedIn, Klaviyo, Google Ads", test: (p) => p.list === "check" },
+  { motion: "inbound", key: "content", label: "Content to publish", test: (p) => p.list === "content" },
 ];
 const VERB = { calls: "Call", email: "Email", linkedin: "Message" };
 
@@ -1042,12 +1042,12 @@ function SnapshotsOpened({ list, onOpenFacility }) {
   const when = (d) => (d ? new Date(d).toLocaleString(undefined, { weekday: "short", month: "short", day: "numeric", hour: "numeric", minute: "2-digit" }) : "");
   return (
     <Box sx={{ bgcolor: IOS.surface, border: `1px solid ${tint(IOS.green, 0.35)}`, borderRadius: IOS.radius.card, p: { xs: 2, md: 2.5 } }}>
-      <Typography sx={{ fontWeight: 700, fontSize: 15.5 }}>Snapshots opened: call within a day</Typography>
-      <Typography sx={{ fontSize: 13, color: IOS.secondary, mb: 0.75 }}>Savings snapshot links opened in the last two weeks. Opening your own link counts too, so check the time.</Typography>
+      <Typography sx={{ fontWeight: 700, fontSize: 15.5 }}>Hot right now: call within a day</Typography>
+      <Typography sx={{ fontSize: 13, color: IOS.secondary, mb: 0.75 }}>New calculator leads and savings snapshots opened in the last two weeks. Opening your own link counts too, so check the time.</Typography>
       {list.map((s) => (
         <Box key={s.code} sx={{ display: "flex", gap: 1, alignItems: "baseline", flexWrap: "wrap", py: 0.6, borderTop: `1px solid ${IOS.hairline}` }}>
           <Box component="span" sx={{ fontSize: 12.5, fontWeight: 700, color: IOS.greenText, whiteSpace: "nowrap" }}>
-            Opened {s.opens}× · last {when(s.lastOpenedAt)}
+            {s.kind === "lead" ? `New calculator lead · ${when(s.createdAt)}` : `Opened ${s.opens}× · last ${when(s.lastOpenedAt)}`}
           </Box>
           {s.facilityId ? (
             <ButtonBase onClick={() => onOpenFacility(s.facilityId)} sx={{ fontSize: 14, fontWeight: 650, color: IOS.blue }}>
@@ -1281,54 +1281,6 @@ export default function HqWeek({ reloadKey, onChanged, audiences = null }) {
 
   return (
     <Box sx={{ display: "grid", gridTemplateColumns: "minmax(0, 1fr)", gap: 2 }}>
-      {/* Customer success: money owed, red customers and check-ins due */}
-      {!audiences && (success.length > 0 || payments.length > 0) && (
-        <Box sx={{ bgcolor: IOS.surface, border: `1px solid ${IOS.hairline}`, borderRadius: IOS.radius.card, p: { xs: 2, md: 2.5 } }}>
-          <Typography sx={{ fontWeight: 700, fontSize: 15.5, mb: 0.75 }}>Customers</Typography>
-          {payments.map((t) => (
-            <ButtonBase
-              key={`pay:${t.refId}`}
-              onClick={() => navigate("/hq/money")}
-              sx={{ display: "flex", gap: 1, alignItems: "baseline", flexWrap: "wrap", justifyContent: "flex-start", textAlign: "left", py: 0.5, width: "100%" }}
-            >
-              <Box component="span" sx={{ fontSize: 14, fontWeight: 650, color: IOS.redText }}>{t.title}</Box>
-              <Box component="span" sx={{ fontSize: 13, color: IOS.secondary }}>{t.detail} · nudge them from Profit &amp; loss</Box>
-            </ButtonBase>
-          ))}
-          {success.map((t) => (
-            <ButtonBase
-              key={`${t.refId}:${t.kind}`}
-              onClick={() => navigate(`/hq/success?customer=${t.refId}`)}
-              sx={{ display: "flex", gap: 1, alignItems: "baseline", flexWrap: "wrap", justifyContent: "flex-start", textAlign: "left", py: 0.5, width: "100%" }}
-            >
-              <Box component="span" sx={{ fontSize: 14, fontWeight: 650, color: t.kind === "checkin" ? IOS.ink : IOS.redText }}>{t.title}</Box>
-              {t.detail && <Box component="span" sx={{ fontSize: 13, color: IOS.secondary }}>{t.detail}</Box>}
-              {t.owner && <Box component="span" sx={{ fontSize: 12.5, color: IOS.tertiary }}>· {t.owner}</Box>}
-            </ButtonBase>
-          ))}
-        </Box>
-      )}
-      {!audiences && snapshots.length > 0 && <SnapshotsOpened list={snapshots} onOpenFacility={setOpenFacility} />}
-      {!audiences && referrals.list?.length > 0 && <ReferralAsks r={referrals} sender={sender} onOpenFacility={setOpenFacility} onLogged={() => setKey((k) => k + 1)} />}
-      {groupScript && (
-        <EmailPreview
-          t={groupScript.t}
-          scripts={(data.plays.find((p) => p.seedKey === "calls-front-desk") || { scripts: [] }).scripts
-            .filter((x) => groupScript.match.test(x.label || ""))
-            .map((x) => {
-              // [Facility] is the facility that got us in (the first, then the second), not the group.
-              const names = groupScript.proofNames || [];
-              const fill = (text) => {
-                let n = 0;
-                return String(text || "").replace(/\[Facility\]/g, () => names[Math.min(n++, Math.max(0, names.length - 1))] || "[Facility]");
-              };
-              return { ...x, subject: fill(x.subject), body: fill(x.body) };
-            })}
-          sender={sender}
-          onClose={() => setGroupScript(null)}
-        />
-      )}
-      {!audiences && <PartHead n={1} title="Calls, follow-ups and weekly checks" note="Group leaders and buildings to call, the snapshot email after each conversation with its follow-ups on day 3, 7 and 14, and this week's LinkedIn post and Google Ads checks." />}
       {/* The week at a glance */}
       <Box sx={{ bgcolor: IOS.surface, border: `1px solid ${IOS.hairline}`, borderRadius: IOS.radius.card, p: { xs: 2, md: 2.5 } }}>
         <Box sx={{ display: "flex", alignItems: "flex-start", gap: 2, flexWrap: "wrap" }}>
@@ -1377,7 +1329,9 @@ export default function HqWeek({ reloadKey, onChanged, audiences = null }) {
         </Typography>
       </Box>
 
-      {GROUPS.map((g) => [g, plays.filter(g.test)])
+      {!audiences && snapshots.length > 0 && <SnapshotsOpened list={snapshots} onOpenFacility={setOpenFacility} />}
+      {!audiences && <PartHead n={1} title="Outbound: we reach out" note="Group leaders first, then buildings in groups. After a real conversation, their snapshot the same day; warm emails follow on day 3, 7 and 14 unless they reply." />}
+      {GROUPS.filter((g) => g.motion === "outbound").map((g) => [g, plays.filter(g.test)])
         .filter(([, list]) => list.length)
         .map(([g, list]) => (
           <Box key={g.key}>
@@ -1392,20 +1346,6 @@ export default function HqWeek({ reloadKey, onChanged, audiences = null }) {
           </Box>
         ))}
 
-      {!plays.length && <Empty>No running campaigns with a weekly target for this buyer.</Empty>}
-
-      {!audiences && (
-        <>
-          <PartHead n={2} title="Grow inside a group" note="We have one of their facilities; now get the rest. For each group: find their other facilities, call each one leading with the facility that's in, and talk to the group." />
-          {groups.length ? (
-            groups.map((g) => <GrowGroup key={g.refId} g={g} onOpenFacility={setOpenFacility} onScript={setGroupScript} />)
-          ) : (
-            <Empty>No groups to grow yet. A group shows up here once one of its facilities pays, or department heads are in at two of them.</Empty>
-          )}
-        </>
-      )}
-
-      {!audiences && <PartHead title="Also this week" />}
       {/* Companies that serve many buildings: next steps due, and the ones without one */}
       {!audiences && companies.length > 0 && (
         <Box sx={{ bgcolor: IOS.surface, border: `1px solid ${IOS.hairline}`, borderRadius: IOS.radius.card, p: { xs: 2, md: 2.5 } }}>
@@ -1426,7 +1366,84 @@ export default function HqWeek({ reloadKey, onChanged, audiences = null }) {
           ))}
         </Box>
       )}
+      {!audiences && <PartHead n={2} title="Inbound: they come to us" note="This week's LinkedIn post, the Klaviyo check (or the monthly email) and the Google Ads checks. New calculator leads show up at the top, under Hot right now." />}
+      {GROUPS.filter((g) => g.motion === "inbound").map((g) => [g, plays.filter(g.test)])
+        .filter(([, list]) => list.length)
+        .map(([g, list]) => (
+          <Box key={g.key}>
+            <Typography sx={{ fontSize: 12, fontWeight: 700, letterSpacing: "0.06em", color: IOS.secondary, textTransform: "uppercase", mb: 0.75 }}>{g.label}</Typography>
+            <Box sx={{ display: "grid", gridTemplateColumns: "minmax(0, 1fr)", gap: 1 }}>
+              {list.map((p) => (
+                <Box key={p._id} id={`week-${p._id}`} sx={{ scrollMarginTop: 80 }}>
+                  <PlayWeek p={p} {...rowProps} />
+                </Box>
+              ))}
+            </Box>
+          </Box>
+        ))}
+
+      {!plays.length && <Empty>No running plays with a weekly target for this buyer.</Empty>}
+      {!audiences && <PartHead n={3} title="Customers: keep and grow" note="Check-ins due, anyone paying late, referral asks, and the groups where one building is in and the rest are next." />}
+      {/* Customer success: money owed, red customers and check-ins due */}
+      {!audiences && (success.length > 0 || payments.length > 0) && (
+        <Box sx={{ bgcolor: IOS.surface, border: `1px solid ${IOS.hairline}`, borderRadius: IOS.radius.card, p: { xs: 2, md: 2.5 } }}>
+          <Typography sx={{ fontWeight: 700, fontSize: 15.5, mb: 0.75 }}>Customers</Typography>
+          {payments.map((t) => (
+            <ButtonBase
+              key={`pay:${t.refId}`}
+              onClick={() => navigate("/hq/money")}
+              sx={{ display: "flex", gap: 1, alignItems: "baseline", flexWrap: "wrap", justifyContent: "flex-start", textAlign: "left", py: 0.5, width: "100%" }}
+            >
+              <Box component="span" sx={{ fontSize: 14, fontWeight: 650, color: IOS.redText }}>{t.title}</Box>
+              <Box component="span" sx={{ fontSize: 13, color: IOS.secondary }}>{t.detail} · nudge them from Profit &amp; loss</Box>
+            </ButtonBase>
+          ))}
+          {success.map((t) => (
+            <ButtonBase
+              key={`${t.refId}:${t.kind}`}
+              onClick={() => navigate(`/hq/success?customer=${t.refId}`)}
+              sx={{ display: "flex", gap: 1, alignItems: "baseline", flexWrap: "wrap", justifyContent: "flex-start", textAlign: "left", py: 0.5, width: "100%" }}
+            >
+              <Box component="span" sx={{ fontSize: 14, fontWeight: 650, color: t.kind === "checkin" ? IOS.ink : IOS.redText }}>{t.title}</Box>
+              {t.detail && <Box component="span" sx={{ fontSize: 13, color: IOS.secondary }}>{t.detail}</Box>}
+              {t.owner && <Box component="span" sx={{ fontSize: 12.5, color: IOS.tertiary }}>· {t.owner}</Box>}
+            </ButtonBase>
+          ))}
+        </Box>
+      )}
+      {!audiences && referrals.list?.length > 0 && <ReferralAsks r={referrals} sender={sender} onOpenFacility={setOpenFacility} onLogged={() => setKey((k) => k + 1)} />}
+      {!audiences && (
+        <>
+          <Typography sx={{ fontSize: 12, fontWeight: 700, letterSpacing: "0.06em", color: IOS.secondary, textTransform: "uppercase", mt: 0.5 }}>Grow inside a group: we have one facility, now get the rest</Typography>
+          {groups.length ? (
+            groups.map((g) => <GrowGroup key={g.refId} g={g} onOpenFacility={setOpenFacility} onScript={setGroupScript} />)
+          ) : (
+            <Empty>No groups to grow yet. A group shows up here once one of its facilities pays, or department heads are in at two of them.</Empty>
+          )}
       {!audiences && <Tasks tasks={data.tasks} today={data.today} busyId={busyId} onTick={tick} onRemove={remove} onAdd={addTask} />}
+      {groupScript && (
+        <EmailPreview
+          t={groupScript.t}
+          scripts={(data.plays.find((p) => p.seedKey === "calls-front-desk") || { scripts: [] }).scripts
+            .filter((x) => groupScript.match.test(x.label || ""))
+            .map((x) => {
+              // [Facility] is the facility that got us in (the first, then the second), not the group.
+              const names = groupScript.proofNames || [];
+              const fill = (text) => {
+                let n = 0;
+                return String(text || "").replace(/\[Facility\]/g, () => names[Math.min(n++, Math.max(0, names.length - 1))] || "[Facility]");
+              };
+              return { ...x, subject: fill(x.subject), body: fill(x.body) };
+            })}
+          sender={sender}
+          onClose={() => setGroupScript(null)}
+        />
+      )}
+
+        </>
+      )}
+
+
 
       <FacilityDrawer id={openFacility} onClose={() => setOpenFacility(null)} onChanged={onChanged} />
     </Box>

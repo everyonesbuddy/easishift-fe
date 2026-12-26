@@ -158,9 +158,12 @@ function pickVersion(versions, t) {
   return first((x) => /^Email 1\b/.test(x.label || "") || /· Email 1 ·/.test(x.label || ""));
 }
 
+/** The building a to-do is about: a facility row's own name, else the first part of a person's detail ("Oak Manor · Marietta, GA"). */
+const placeOf = (t) => (t.kind === "facility" ? t.title || "" : (t.detail || "").split(" · ")[0]);
+
 function mailto(t, script, sender) {
   if (!script) return `mailto:${t.email}`;
-  const facility = (t.detail || "").split(" · ")[0];
+  const facility = placeOf(t);
   const fill = (x) => fillScript(x, { firstName: t.firstName, facility, sender, role: roleOf(t) });
   return `mailto:${t.email}?subject=${encodeURIComponent(fill(script.subject))}&body=${encodeURIComponent(fill(script.body))}`;
 }
@@ -174,7 +177,7 @@ function EmailPreview({ t, scripts, sender, onClose }) {
   const isCall = !t.email;
   // Start on the version that fits: the right email in a sequence, the voicemail for another try.
   const [i, setI] = useState(() => Math.max(0, pickVersion(versions, t)));
-  const facility = (t.detail || "").split(" · ")[0];
+  const facility = placeOf(t);
   const v = versions[i] || { label: "", subject: "", body: "" };
   const subject = fillScript(v.subject, { firstName: t.firstName, facility, sender, role: roleOf(t) });
   const body = fillKnown(fillScript(v.body, { firstName: t.firstName, facility, sender, role: roleOf(t) }), t.known);
@@ -328,7 +331,7 @@ function CallbackDialog({ t, onClose, onSave }) {
  * building's new scheduler. Everything is optional.
  */
 function LeftDialog({ t, onClose, onSave }) {
-  const building = (t.detail || "").split(" · ")[0];
+  const building = placeOf(t);
   const isBuilding = t.kind === "facility";
   // The number you called usually still works (front desk), so it carries over.
   const [r, setR] = useState({ name: "", title: "", phone: t.phone || "", email: "" });
@@ -912,102 +915,30 @@ function GrowPlay({ n, title, note, done, children }) {
 }
 
 /**
- * A group we're already in (a facility pays, or department heads are in at
- * two): find its other facilities, call each one leading with the one
- * that's in, and talk to the group about the rest.
+ * A group we're already in (one of its buildings pays, or department heads
+ * are in at two): call whoever runs the group, bring their numbers (the
+ * growth report), and ask for the people at the other buildings.
  */
-function GrowGroup({ g, onOpenFacility, onScript }) {
+function GrowGroup({ g, onOpenFacility }) {
   const [report, setReport] = useState(false);
-  const lead = g.proofNames?.[0] || "the facility that's in";
+  const [script, setScript] = useState(false);
+  const [list, setList] = useState(false);
+  const lead = g.proofNames?.[0] || "the building that's in";
+  const first = g.firstName || (g.person ? g.person.split(/[ ,]/)[0] : "");
+  const others = g.others ?? Math.max(0, (g.total || 0) - (g.inFacilities?.length || 0));
   const talkDue = g.kind === "plan" ? null : `${g.kind === "late" ? "Overdue" : g.kind === "due" ? "Due" : "Next"} ${day(g.at)}`;
   const findNote = g.find?.countUnknown
-    ? `We don't know how many facilities ${g.name} has. Look it up (their website, Google, the state's licensing list), then add each one on the group with its front-desk number.`
+    ? `We don't know how many buildings ${g.name} has: look it up and add them on the group.`
     : g.find?.placeholders?.length
-      ? `${g.find.placeholders.length} of their ${g.total} facilities ${g.find.placeholders.length === 1 ? "has" : "have"} no name yet. Look them up and rename each, with its front-desk number.`
+      ? `${g.find.placeholders.length} of their buildings have no name yet: rename them on the group.`
       : null;
-  return (
-    <Box sx={{ bgcolor: IOS.surface, border: `1px solid ${IOS.hairline}`, borderRadius: IOS.radius.card, p: { xs: 2, md: 2.5 } }}>
-      <Box sx={{ display: "flex", alignItems: "baseline", gap: 1, flexWrap: "wrap", mb: 0.5 }}>
-        <ButtonBase onClick={() => onOpenFacility(g.refId)} sx={{ fontSize: 17, fontWeight: 800, textAlign: "left" }}>
-          {g.name}
-        </ButtonBase>
-        <Typography sx={{ fontSize: 13, color: IOS.secondary, ...num }}>
-          {g.find?.countUnknown ? `${g.inFacilities.length} in · how many in all?` : `${g.inFacilities.length} of ${g.total} facilities in`}
-        </Typography>
-        <Box sx={{ flex: 1 }} />
-        <Button size="small" variant="contained" disableElevation startIcon={<FiBarChart2 size={14} />} onClick={() => setReport(true)} sx={{ borderRadius: IOS.radius.round, textTransform: "none", fontWeight: 700 }}>
-          Growth report: their numbers
-        </Button>
-      </Box>
-      {report && <HqGrowthReport groupId={g.refId} name={g.name} onClose={() => setReport(false)} onOpenFacility={onOpenFacility} />}
-      <Box sx={{ display: "flex", gap: 0.75, flexWrap: "wrap", mb: 1 }}>
-        {(g.inFacilities || []).map((f) => (
-          <ButtonBase key={f.id} onClick={() => onOpenFacility(f.id)} sx={{ fontSize: 12.5, px: 1, py: 0.25, borderRadius: IOS.radius.round, bgcolor: f.how === "Paying" ? "rgba(52,199,89,0.14)" : IOS.fill }}>
-            {f.name} · {f.how}
-          </ButtonBase>
-        ))}
-      </Box>
-
-      <GrowPlay n={1} title="Find their other facilities" note={findNote || `All ${g.total} are in HQ.`} done={!findNote}>
-        {findNote && (
-          <Box sx={{ display: "flex", gap: 1, flexWrap: "wrap", alignItems: "center" }}>
-            {(g.find?.placeholders || []).map((f) => (
-              <ButtonBase key={f.id} onClick={() => onOpenFacility(f.id)} sx={{ fontSize: 12.5, px: 1, py: 0.25, borderRadius: IOS.radius.round, border: `1px dashed ${IOS.tertiary}`, color: IOS.secondary }}>
-                {f.name.replace(/^.* · /, "")}: rename
-              </ButtonBase>
-            ))}
-            {g.website && (
-              <Button size="small" href={/^https?:/i.test(g.website) ? g.website : `https://${g.website}`} target="_blank" rel="noreferrer" startIcon={<FiExternalLink size={13} />} sx={{ textTransform: "none" }}>
-                Their website
-              </Button>
-            )}
-            <Button size="small" startIcon={<FiPlus size={13} />} onClick={() => onOpenFacility(g.refId)} sx={{ textTransform: "none" }}>
-              Add a facility to {g.name}
-            </Button>
-          </Box>
-        )}
-      </GrowPlay>
-
-      <GrowPlay
-        n={2}
-        title="Call each facility, leading with the one that's in"
-        note={g.reach?.length ? `Ask for the department head who builds the schedule, and mention ${lead}. Log each call on the facility.` : "Once their facilities are in HQ, each one shows up here to call."}
-      >
-        <Box sx={{ display: "grid", gridTemplateColumns: "minmax(0, 1fr)", gap: 0.5 }}>
-          {(g.reach || []).map((r) => {
-            const who = r.contact ? [r.contact.name, r.contact.title].filter(Boolean).join(", ") : "Front desk: ask for the DON or whoever builds the schedule";
-            const t = { stage: "next", kind: "contact", title: r.contact?.name || `the front desk at ${r.name}`, detail: `${r.name} · ${g.name}`, phone: r.phone, firstName: r.contact?.firstName || "", email: "" };
-            return (
-              <Box key={r.id} sx={{ display: "flex", gap: 1, alignItems: "center", flexWrap: "wrap", py: 0.5 }}>
-                <Box sx={{ flex: "1 1 260px", minWidth: 0 }}>
-                  <ButtonBase onClick={() => onOpenFacility(r.id)} sx={{ fontSize: 14, fontWeight: 650, textAlign: "left" }}>
-                    {r.name}
-                  </ButtonBase>
-                  <Box component="span" sx={{ fontSize: 12.5, fontWeight: 600, color: STEP_COLOR[r.step?.key] || IOS.secondary, ml: 1 }}>{r.step?.label}</Box>
-                  <Typography sx={{ fontSize: 12.5, color: IOS.secondary }}>{who}</Typography>
-                </Box>
-                {r.phone ? (
-                  <Button size="small" variant="outlined" href={`tel:${r.phone}`} startIcon={<FiPhone size={13} />} sx={{ textTransform: "none", borderRadius: IOS.radius.round }}>
-                    {r.phone}
-                  </Button>
-                ) : (
-                  <Button size="small" onClick={() => onOpenFacility(r.id)} sx={{ textTransform: "none", color: IOS.orangeText }}>
-                    No number: find it
-                  </Button>
-                )}
-                <Button size="small" startIcon={<FiFileText size={13} />} onClick={() => onScript({ t, match: /^Next facility ·/, proofNames: g.proofNames })} sx={{ textTransform: "none" }}>
-                  Script
-                </Button>
-                <Button size="small" onClick={() => onOpenFacility(r.id)} sx={{ textTransform: "none" }}>
-                  Log it
-                </Button>
-              </Box>
-            );
-          })}
-        </Box>
-      </GrowPlay>
-
-      <GrowPlay n={3} title={g.person ? `Talk to the group: ${g.person}` : "Talk to the group"} note={g.person ? `About the rest of ${g.name}'s facilities, with ${lead} as the proof. Log it on the group with a next step.` : `No one at the group level yet: find who runs operations (a regional or operations manager) and add them on the group.`}>
+  const scriptText = `Hi ${first || "[first name]"}, it's [your name] with WiserShifts. ${lead} has been scheduling with us for a while now, and I put their numbers on one page: overtime since they started, how far ahead schedules go out, and how many of their staff use it.\n\nCould we take 20 minutes to look at what the same would mean for ${g.name}'s other ${others} buildings? I'll bring the one-pager.\n\n[If yes] Who runs each building day to day, the administrator or the DON? Can I tell them you suggested we talk?`;
+  const steps = [
+    {
+      n: 1,
+      title: g.person ? `Call ${g.person} at the group` : `Find who runs operations for ${g.name}`,
+      note: g.person ? `Lead with ${lead}'s numbers and ask for 20 minutes about the other ${others} buildings.` : `Ask ${lead}'s administrator who oversees all the buildings (a regional or operations director), and add them on the group.`,
+      body: (
         <Box sx={{ display: "flex", gap: 1, flexWrap: "wrap", alignItems: "center" }}>
           {talkDue && <Typography sx={{ fontSize: 12.5, fontWeight: 700, color: g.kind === "late" ? IOS.redText : g.kind === "due" ? IOS.orangeText : IOS.secondary }}>{talkDue}{g.nextStep ? `: ${g.nextStep}` : ""}</Typography>}
           {g.phone && (
@@ -1020,21 +951,73 @@ function GrowGroup({ g, onOpenFacility, onScript }) {
               Email
             </Button>
           )}
-          {g.person && (
-            <Button
-              size="small"
-              startIcon={<FiFileText size={13} />}
-              onClick={() => onScript({ t: { ...g, stage: "group", kind: "contact", title: g.person, detail: `${g.name} · ${g.proof}`, email: "" }, match: /^Group ·/, proofNames: g.proofNames })}
-              sx={{ textTransform: "none" }}
-            >
-              Script
-            </Button>
-          )}
-          <Button size="small" onClick={() => onOpenFacility(g.refId)} sx={{ textTransform: "none" }}>
-            {g.person ? "Log it" : "Open the group"}
+          <Button size="small" startIcon={<FiFileText size={13} />} onClick={() => setScript(!script)} sx={{ textTransform: "none" }}>
+            {script ? "Hide the script" : "The script"}
           </Button>
+          <Button size="small" onClick={() => onOpenFacility(g.refId)} sx={{ textTransform: "none" }}>
+            {g.person ? "Log the call" : "Open the group"}
+          </Button>
+          {script && (
+            <Box sx={{ width: "100%", mt: 0.5, p: 1.5, borderRadius: "10px", bgcolor: IOS.canvas, fontSize: 14, lineHeight: 1.6, whiteSpace: "pre-wrap" }}>{scriptText}</Box>
+          )}
         </Box>
-      </GrowPlay>
+      ),
+    },
+    {
+      n: 2,
+      title: `Bring ${lead}'s numbers`,
+      note: "The growth report: their overtime since they started, how they schedule today, and how many staff use it. Print it or copy the highlights into your follow-up email.",
+      body: (
+        <Button size="small" variant="outlined" startIcon={<FiBarChart2 size={13} />} onClick={() => setReport(true)} sx={{ textTransform: "none", borderRadius: IOS.radius.round }}>
+          Open the growth report
+        </Button>
+      ),
+    },
+    {
+      n: 3,
+      title: `Ask for the people at the other ${others} buildings`,
+      note: "Who runs each one (the administrator or the DON), and whether you can say the group sent you. Add each name on the building: they join the building calls.",
+      body: (
+        <Box>
+          {findNote && <Typography sx={{ fontSize: 12.5, color: IOS.orangeText, mb: 0.5 }}>{findNote}</Typography>}
+          <ButtonBase onClick={() => setList(!list)} sx={{ fontSize: 13, fontWeight: 650, color: IOS.blue, gap: 0.5 }}>
+            {list ? <FiChevronDown /> : <FiChevronRight />} {list ? "Hide" : "See"} the {others} buildings
+          </ButtonBase>
+          {list && (
+            <Box sx={{ display: "flex", gap: 0.75, flexWrap: "wrap", mt: 0.75 }}>
+              {(g.reach || []).map((r) => (
+                <ButtonBase key={r.id} onClick={() => onOpenFacility(r.id)} sx={{ fontSize: 12.5, px: 1, py: 0.35, borderRadius: IOS.radius.round, bgcolor: IOS.fill }}>
+                  {r.name}
+                  {r.contact?.name ? ` · ${r.contact.name}` : ""}
+                </ButtonBase>
+              ))}
+              {(g.find?.placeholders || []).map((f) => (
+                <ButtonBase key={f.id} onClick={() => onOpenFacility(f.id)} sx={{ fontSize: 12.5, px: 1, py: 0.35, borderRadius: IOS.radius.round, border: `1px dashed ${IOS.tertiary}`, color: IOS.secondary }}>
+                  {f.name.replace(/^.* · /, "")}: rename
+                </ButtonBase>
+              ))}
+            </Box>
+          )}
+        </Box>
+      ),
+    },
+  ];
+  return (
+    <Box sx={{ bgcolor: IOS.surface, border: `1px solid ${IOS.hairline}`, borderRadius: IOS.radius.card, p: { xs: 2, md: 2.5 } }}>
+      <Box sx={{ display: "flex", alignItems: "baseline", gap: 1, flexWrap: "wrap", mb: 0.5 }}>
+        <ButtonBase onClick={() => onOpenFacility(g.refId)} sx={{ fontSize: 17, fontWeight: 800, textAlign: "left" }}>
+          {g.name}
+        </ButtonBase>
+        <Typography sx={{ fontSize: 13, color: IOS.secondary, ...num }}>
+          {(g.inFacilities || []).map((f) => f.name).join(", ")} {g.inFacilities?.length === 1 ? "is" : "are"} in · {others} to go
+        </Typography>
+      </Box>
+      {steps.map((st) => (
+        <GrowPlay key={st.n} n={st.n} title={st.title} note={st.note}>
+          {st.body}
+        </GrowPlay>
+      ))}
+      {report && <HqGrowthReport groupId={g.refId} name={g.name} onClose={() => setReport(false)} onOpenFacility={onOpenFacility} />}
     </Box>
   );
 }
@@ -1147,7 +1130,6 @@ export default function HqWeek({ reloadKey, onChanged, audiences = null }) {
   const [groups, setGroups] = useState([]); // groups with a paying building: talk about the rest (same)
   const [payments, setPayments] = useState([]); // failed payments and overdue invoices (same)
   const [referrals, setReferrals] = useState({ playId: null, list: [] }); // department heads due a referral ask (same)
-  const [groupScript, setGroupScript] = useState(null); // a group conversation whose script is open
   const navigate = useNavigate();
   const [error, setError] = useState("");
   const [view, setView] = useState("today");
@@ -1423,29 +1405,11 @@ export default function HqWeek({ reloadKey, onChanged, audiences = null }) {
         <>
           <Typography sx={{ fontSize: 12, fontWeight: 700, letterSpacing: "0.06em", color: IOS.secondary, textTransform: "uppercase", mt: 0.5 }}>Grow inside a group: we have one facility, now get the rest</Typography>
           {groups.length ? (
-            groups.map((g) => <GrowGroup key={g.refId} g={g} onOpenFacility={setOpenFacility} onScript={setGroupScript} />)
+            groups.map((g) => <GrowGroup key={g.refId} g={g} onOpenFacility={setOpenFacility} />)
           ) : (
             <Empty>No groups to grow yet. A group shows up here once one of its facilities pays, or department heads are in at two of them.</Empty>
           )}
       {!audiences && <Tasks tasks={data.tasks} today={data.today} busyId={busyId} onTick={tick} onRemove={remove} onAdd={addTask} />}
-      {groupScript && (
-        <EmailPreview
-          t={groupScript.t}
-          scripts={(data.plays.find((p) => p.seedKey === "calls-front-desk") || { scripts: [] }).scripts
-            .filter((x) => groupScript.match.test(x.label || ""))
-            .map((x) => {
-              // [Facility] is the facility that got us in (the first, then the second), not the group.
-              const names = groupScript.proofNames || [];
-              const fill = (text) => {
-                let n = 0;
-                return String(text || "").replace(/\[Facility\]/g, () => names[Math.min(n++, Math.max(0, names.length - 1))] || "[Facility]");
-              };
-              return { ...x, subject: fill(x.subject), body: fill(x.body) };
-            })}
-          sender={sender}
-          onClose={() => setGroupScript(null)}
-        />
-      )}
 
         </>
       )}

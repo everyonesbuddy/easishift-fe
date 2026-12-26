@@ -7,9 +7,9 @@ let pending = null;
 
 export const CHANNEL_LABELS = {
   calls: "Calls",
-  email: "Email follow-ups",
+  email: "Warm emails",
   linkedin: "LinkedIn",
-  newsletter: "Klaviyo (content emails & sequences)",
+  newsletter: "Klaviyo",
   youtube: "YouTube",
   blog: "Blog & search",
   facebook: "Facebook",

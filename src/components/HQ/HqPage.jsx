@@ -70,7 +70,7 @@ function HomePage({ reloadKey, onChanged, overview: o }) {
 // The menu: what to do this week, who we're working, how we sell, whether
 // it's working, our customers, and money.
 const GROUPS = [
-  { label: "", items: [{ id: "week", label: "This week", Comp: HomePage, title: "This week", sub: "Who to call, follow-ups due, snapshots opened, and this week's LinkedIn post and Google Ads checks. Tick them off as you go." }] },
+  { label: "", items: [{ id: "week", label: "This week", Comp: HomePage, title: "This week", sub: "Hot leads first, then what we start (calls, warm emails), where they raise their hand (LinkedIn, Klaviyo, Google Ads), and customers. Tick them off as you go." }] },
   {
     label: "Prospects",
     note: "Who we're working",

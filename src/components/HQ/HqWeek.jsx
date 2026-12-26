@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { Alert, Box, Button, ButtonBase, Checkbox, CircularProgress, Dialog, DialogActions, DialogContent, DialogTitle, FormControlLabel, IconButton, Menu, MenuItem, Popover, TextField, Tooltip, Typography } from "@mui/material";
-import { FiCheck, FiChevronDown, FiChevronRight, FiCopy, FiEye, FiExternalLink, FiFileText, FiMail, FiPhone, FiPlus, FiRefreshCw, FiX } from "react-icons/fi";
+import { FiBarChart2, FiCheck, FiChevronDown, FiChevronRight, FiCopy, FiEye, FiExternalLink, FiFileText, FiMail, FiPhone, FiPlus, FiRefreshCw, FiX } from "react-icons/fi";
+import HqGrowthReport from "./HqGrowthReport";
 import { useNavigate } from "react-router-dom";
 import { toast } from "react-toastify";
 import HqHistory from "./HqHistory";
@@ -765,7 +766,7 @@ function PlayWeek({ p, data, view, busyId, onTick, onRemove, onOpenFacility, onO
         ))}
         {!p.todos.length && !p.short && !(p.published || []).length && (
           <Typography sx={{ fontSize: 13.5, color: IOS.secondary, py: 1 }}>
-            {p.list === "content" ? (p.span > 1 ? `Nothing scheduled yet, and one is due every ${p.span} weeks. Pick one below, or pause the campaign in Strategy.` : "Nothing planned for this campaign this week. Add a piece below.") : "Nobody left to reach for this play. Add facilities or people, then top up the list."}
+            {p.list === "content" ? (p.span > 1 ? `Nothing scheduled yet, and one is due every ${p.span} weeks. Pick one below, or pause the campaign in Strategy.` : "Nothing planned for this campaign this week. Add a piece below.") : p.weeklyTarget ? "Nobody left to reach for this play. Add facilities or people, then top up the list." : "No warm emails due. They come up here after you log a real conversation on a call."}
           </Typography>
         )}
         {!byDay && rows(p.todos)}
@@ -916,6 +917,7 @@ function GrowPlay({ n, title, note, done, children }) {
  * that's in, and talk to the group about the rest.
  */
 function GrowGroup({ g, onOpenFacility, onScript }) {
+  const [report, setReport] = useState(false);
   const lead = g.proofNames?.[0] || "the facility that's in";
   const talkDue = g.kind === "plan" ? null : `${g.kind === "late" ? "Overdue" : g.kind === "due" ? "Due" : "Next"} ${day(g.at)}`;
   const findNote = g.find?.countUnknown
@@ -932,7 +934,12 @@ function GrowGroup({ g, onOpenFacility, onScript }) {
         <Typography sx={{ fontSize: 13, color: IOS.secondary, ...num }}>
           {g.find?.countUnknown ? `${g.inFacilities.length} in · how many in all?` : `${g.inFacilities.length} of ${g.total} facilities in`}
         </Typography>
+        <Box sx={{ flex: 1 }} />
+        <Button size="small" variant="contained" disableElevation startIcon={<FiBarChart2 size={14} />} onClick={() => setReport(true)} sx={{ borderRadius: IOS.radius.round, textTransform: "none", fontWeight: 700 }}>
+          Growth report: their numbers
+        </Button>
       </Box>
+      {report && <HqGrowthReport groupId={g.refId} name={g.name} onClose={() => setReport(false)} onOpenFacility={onOpenFacility} />}
       <Box sx={{ display: "flex", gap: 0.75, flexWrap: "wrap", mb: 1 }}>
         {(g.inFacilities || []).map((f) => (
           <ButtonBase key={f.id} onClick={() => onOpenFacility(f.id)} sx={{ fontSize: 12.5, px: 1, py: 0.25, borderRadius: IOS.radius.round, bgcolor: f.how === "Paying" ? "rgba(52,199,89,0.14)" : IOS.fill }}>

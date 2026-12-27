@@ -64,7 +64,7 @@ export default function HqGrowthReport({ groupId, name, onClose, onOpenFacility 
       />
       <DialogContent sx={{ maxWidth: 1000, mx: "auto", width: "100%", py: 3 }}>
         <Box data-report-chrome sx={{ display: "flex", gap: 1, alignItems: "center", mb: 2, flexWrap: "wrap" }}>
-          <TextField select size="small" label="Period" value={weeks} onChange={(e) => {
+          <TextField select size="small" label="Recent period" value={weeks} onChange={(e) => {
               setData(null);
               setWeeks(Number(e.target.value));
             }} sx={{ width: 150, bgcolor: IOS.surface }}>
@@ -91,7 +91,7 @@ export default function HqGrowthReport({ groupId, name, onClose, onOpenFacility 
           {data?.group.name || name}: what WiserShifts has done so far
         </Typography>
         <Typography sx={{ color: IOS.secondary, mb: 2.5 }}>
-          From WiserShifts' own records, last {weeks} weeks{data ? ` · as of ${new Date(data.generatedAt).toLocaleDateString()}` : ""}. Totals only, no staff names.
+          From WiserShifts' own records{data ? `, as of ${new Date(data.generatedAt).toLocaleDateString()}` : ""}. Totals only, no staff names.
         </Typography>
 
         {error && <Alert severity="error">{error}</Alert>}
@@ -100,108 +100,93 @@ export default function HqGrowthReport({ groupId, name, onClose, onOpenFacility 
           <Alert severity="info">None of {data.group.name}'s buildings in HQ is linked to a WiserShifts workspace yet, so there are no numbers to show. Link the building that uses it (open it in HQ) and come back.</Alert>
         )}
 
-        {data?.using.map((b) => {
-          const s = b.since;
-          const better = (x, lowerIsBetter = true) => (x && x.first !== null && x.last !== null && (lowerIsBetter ? x.last < x.first : x.last > x.first) ? IOS.greenText : undefined);
-          const absences = s ? { first: Math.round((s.callOuts.first + s.noShows.first) * 10) / 10, last: Math.round((s.callOuts.last + s.noShows.last) * 10) / 10 } : null;
-          return (
-            <Box key={b.facilityId} sx={{ mb: 3 }}>
-              <Typography sx={{ fontWeight: 800, fontSize: 19, mb: 0.25 }}>
-                {b.name}
-                <Box component="span" sx={{ fontWeight: 500, fontSize: 14, color: IOS.secondary }}>
-                  {" "}
-                  {[b.city, b.weeksLive !== null ? `on WiserShifts ${b.weeksLive} weeks` : "", b.team?.people ? `${b.team.people} staff` : ""].filter(Boolean).join(" · ")}
-                </Box>
-              </Typography>
-
-              {s && (
-                <>
-                  <Typography sx={{ fontSize: 12.5, fontWeight: 700, color: IOS.secondary, mt: 1.25 }}>Since they started: their first month on WiserShifts vs the last month</Typography>
-                  <Box sx={{ display: "grid", gridTemplateColumns: { xs: "1fr 1fr", md: "repeat(4, 1fr)" }, gap: 1.25, mt: 0.75 }}>
-                    <Stat label="Overtime a week" value={`${s.overtime.first} → ${s.overtime.last} h`} tone={better(s.overtime)} />
-                    <Stat label="Shifts covered" value={s.coverage.first !== null ? `${s.coverage.first}% → ${s.coverage.last}%` : "–"} note={s.coverage.first === null ? "Staffing needs aren't set" : "of the hours they need"} tone={better(s.coverage, false)} />
-                    <Stat label="Call-outs and no-shows a week" value={`${absences.first} → ${absences.last}`} tone={better(absences)} />
-                    <Stat
-                      label="Overtime premium saved (estimate)"
-                      value={b.estimate.overtimePremiumYear ? `${usd(b.estimate.overtimePremiumYear)}/yr` : "–"}
-                      note={b.estimate.overtimePremiumYear ? `${b.estimate.overtimeHoursDrop} fewer hours a week × the half-time premium at $${b.estimate.pay}/h${b.estimate.payFromWorkspace ? "" : " (assumed)"}` : "Overtime hasn't come down"}
-                      tone={b.estimate.overtimePremiumYear ? IOS.greenText : undefined}
-                    />
-                  </Box>
-                </>
-              )}
-
-              <Typography sx={{ fontSize: 12.5, fontWeight: 700, color: IOS.secondary, mt: 1.5 }}>How they run it today (last {data.weeks} weeks)</Typography>
-              <Box sx={{ display: "grid", gridTemplateColumns: { xs: "1fr 1fr", md: "repeat(4, 1fr)" }, gap: 1.25, mt: 0.75 }}>
-                <Stat label="Schedules go out" value={b.scheduling.leadDays !== null ? `${b.scheduling.leadDays} days ahead` : "–"} note={b.scheduling.weeksPublished ? `${b.scheduling.weeksPublished} weeks published` : "No published weeks in this period"} />
-                <Stat label="Hours scheduled a week" value={b.scheduling.hoursPerWeek !== null ? b.scheduling.hoursPerWeek.toLocaleString() : "–"} note={b.scheduling.coverage !== null ? `${b.scheduling.coverage}% of what they need` : ""} />
-                {b.departmentsOn?.people ? (
-                  <Stat label="Staff using it" value={`${b.departmentsOn.seenThisWeek} of ${b.departmentsOn.people}`} note="in the departments on it, opened it this week" />
-                ) : (
-                  <Stat label="Staff using it" value={b.team?.people ? `${b.team.seenThisWeek} of ${b.team.people}` : "–"} note="opened WiserShifts this week" />
-                )}
-                <Stat label="Handled in the app" value={b.handled.timeOff + b.handled.swaps} note={`${b.handled.timeOff} time-off requests · ${b.handled.swaps} swaps`} />
+        {data?.using.map((b) => (
+          <Box key={b.facilityId} sx={{ mb: 3 }}>
+            <Typography sx={{ fontWeight: 800, fontSize: 19, mb: 1 }}>
+              {b.name}
+              <Box component="span" sx={{ fontWeight: 500, fontSize: 14, color: IOS.secondary }}>
+                {" "}
+                {[b.city, b.weeksLive !== null ? `on WiserShifts ${b.weeksLive} weeks` : ""].filter(Boolean).join(" · ")}
               </Box>
+            </Typography>
 
-              {b.departments?.length > 0 && (
-                <Box sx={{ mt: 1.25, p: 1.75, borderRadius: "14px", bgcolor: IOS.surface, border: `1px solid ${IOS.hairline}`, breakInside: "avoid" }}>
-                  <Typography sx={{ fontSize: 12.5, fontWeight: 700, color: IOS.secondary, mb: 0.75 }}>By department</Typography>
-                  <Box component="table" sx={{ width: "100%", borderCollapse: "collapse", "& td, & th": { py: 0.6, pr: 1.5, textAlign: "left", fontSize: 14, borderTop: `1px solid ${IOS.hairline}` }, "& th": { fontSize: 12, color: IOS.secondary, borderTop: 0 } }}>
-                    <thead>
-                      <tr>
-                        <th>Department</th>
-                        <th>On WiserShifts</th>
-                        <th>People</th>
-                        <th>Hours a week</th>
-                        <th>Opened it this week</th>
-                        <th data-report-chrome>Can't get texts</th>
-                      </tr>
-                    </thead>
-                    <tbody>
-                      {b.departments
-                        .filter((d) => d.name !== "No role set")
-                        .map((d) => (
-                          <tr key={d.name}>
-                            <td>
-                              <b>{d.name}</b>
-                              <Box component="span" sx={{ color: IOS.secondary, fontSize: 12.5 }}> {d.roles.slice(0, 3).join(", ")}</Box>
-                            </td>
-                            <td style={{ color: d.onWiserShifts ? IOS.greenText : IOS.secondary, fontWeight: 650 }}>{d.onWiserShifts ? "Scheduling" : "Not yet"}</td>
-                            <td>{d.people}</td>
-                            <td>{d.onWiserShifts ? d.hoursPerWeek.toLocaleString() : "–"}</td>
-                            <td>{d.seenThisWeek ? `${d.seenThisWeek} of ${d.people}` : "–"}</td>
-                            <td data-report-chrome style={{ color: d.cantText ? IOS.orangeText : IOS.secondary }}>{d.cantText || "–"}</td>
-                          </tr>
-                        ))}
-                    </tbody>
-                  </Box>
-                </Box>
-              )}
+            {b.signals?.length > 0 ? (
+              <Box sx={{ display: "grid", gridTemplateColumns: { xs: "1fr 1fr", md: "repeat(3, 1fr)" }, gap: 1.25 }}>
+                {b.signals.map((x) => (
+                  <Stat key={x.key} label={x.label} value={x.value} note={x.note} tone={["overtime", "premium", "coverage", "absences"].includes(x.key) ? IOS.greenText : undefined} />
+                ))}
+              </Box>
+            ) : (
+              <Alert severity="info" data-report-chrome>
+                Nothing here is strong enough to sell yet. See the watch-outs below: fix those first.
+              </Alert>
+            )}
 
-              {b.openShifts.ownTeamShifts > 0 && (
-                <Box sx={{ mt: 1.25, p: 1.75, borderRadius: "14px", bgcolor: IOS.surface, border: `1px solid ${IOS.hairline}`, breakInside: "avoid" }}>
-                  <Typography sx={{ fontSize: 12.5, fontWeight: 700, color: IOS.secondary, mb: 0.5 }}>Open shifts their own staff took</Typography>
-                  <Typography sx={{ fontSize: 14.5 }}>
-                    <b>{b.openShifts.ownTeamShifts}</b> shifts ({b.openShifts.ownTeamHours} h)
-                    {b.openShifts.medianMinutes !== null ? ` · call-outs refilled in a median of ${b.openShifts.medianMinutes} min` : ""}
-                    {b.openShifts.byRole.length ? ` · ${b.openShifts.byRole.map((r) => `${r.role} ${r.shifts}`).join(", ")}` : ""}
-                  </Typography>
+            {b.departments?.some((d) => d.onWiserShifts) && (
+              <Box sx={{ mt: 1.25, p: 1.75, borderRadius: "14px", bgcolor: IOS.surface, border: `1px solid ${IOS.hairline}`, breakInside: "avoid" }}>
+                <Typography sx={{ fontSize: 12.5, fontWeight: 700, color: IOS.secondary, mb: 0.75 }}>Departments on WiserShifts</Typography>
+                <Box component="table" sx={{ width: "100%", borderCollapse: "collapse", "& td, & th": { py: 0.6, pr: 1.5, textAlign: "left", fontSize: 14, borderTop: `1px solid ${IOS.hairline}` }, "& th": { fontSize: 12, color: IOS.secondary, borderTop: 0 } }}>
+                  <thead>
+                    <tr>
+                      <th>Department</th>
+                      <th>People</th>
+                      <th data-report-chrome>Hours a week</th>
+                      <th data-report-chrome>Opened it this week</th>
+                      <th data-report-chrome>Can't get texts</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {b.departments
+                      .filter((d) => d.name !== "No role set")
+                      .map((d) => (
+                        // Departments not on it yet are for us: they don't print.
+                        <tr key={d.name} data-report-chrome={d.onWiserShifts ? undefined : true} style={{ color: d.onWiserShifts ? undefined : IOS.secondary }}>
+                          <td>
+                            <b>{d.name}</b>
+                            <Box component="span" sx={{ color: IOS.secondary, fontSize: 12.5 }}>
+                              {" "}
+                              {d.roles.slice(0, 3).join(", ")}
+                              {d.onWiserShifts ? "" : " · not on it yet"}
+                            </Box>
+                          </td>
+                          <td>{d.people}</td>
+                          <td data-report-chrome>{d.onWiserShifts ? d.hoursPerWeek.toLocaleString() : "–"}</td>
+                          <td data-report-chrome>{d.seenThisWeek ? `${d.seenThisWeek} of ${d.people}` : "–"}</td>
+                          <td data-report-chrome style={{ color: d.cantText ? IOS.orangeText : IOS.secondary }}>{d.cantText || "–"}</td>
+                        </tr>
+                      ))}
+                  </tbody>
                 </Box>
-              )}
+              </Box>
+            )}
 
-              {b.nextWins?.length > 0 && (
-                <Box data-report-chrome sx={{ mt: 1.25, p: 1.75, borderRadius: "14px", bgcolor: tint(IOS.orange, 0.08), border: `1px solid ${tint(IOS.orange, 0.3)}` }}>
-                  <Typography sx={{ fontSize: 12.5, fontWeight: 800, color: IOS.orangeText, mb: 0.5 }}>For us: their next wins (doesn't print)</Typography>
-                  {b.nextWins.map((w) => (
-                    <Typography key={w} sx={{ fontSize: 13.5, lineHeight: 1.55 }}>
-                      • {w}
-                    </Typography>
-                  ))}
-                </Box>
-              )}
-            </Box>
-          );
-        })}
+            {(b.watchOuts?.length > 0 || b.nextWins?.length > 0) && (
+              <Box data-report-chrome sx={{ mt: 1.25, p: 1.75, borderRadius: "14px", bgcolor: tint(IOS.orange, 0.08), border: `1px solid ${tint(IOS.orange, 0.3)}` }}>
+                <Typography sx={{ fontSize: 12.5, fontWeight: 800, color: IOS.orangeText }}>For us only (doesn't print)</Typography>
+                {b.watchOuts?.length > 0 && (
+                  <>
+                    <Typography sx={{ fontSize: 13, fontWeight: 700, mt: 0.75 }}>Watch-outs: left out of the report, don't quote these</Typography>
+                    {b.watchOuts.map((w) => (
+                      <Typography key={w} sx={{ fontSize: 13.5, lineHeight: 1.55 }}>
+                        • {w}
+                      </Typography>
+                    ))}
+                  </>
+                )}
+                {b.nextWins?.length > 0 && (
+                  <>
+                    <Typography sx={{ fontSize: 13, fontWeight: 700, mt: 0.75 }}>Next wins at {b.name}</Typography>
+                    {b.nextWins.map((w) => (
+                      <Typography key={w} sx={{ fontSize: 13.5, lineHeight: 1.55 }}>
+                        • {w}
+                      </Typography>
+                    ))}
+                  </>
+                )}
+              </Box>
+            )}
+          </Box>
+        ))}
 
         {points.length > 0 && (
           <Box sx={{ p: 2.25, borderRadius: "16px", bgcolor: tint(IOS.green, 0.08), border: `1px solid ${tint(IOS.green, 0.3)}`, mb: 3, breakInside: "avoid" }}>
